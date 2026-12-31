@@ -13,8 +13,9 @@ from app.config import get_settings
 @lru_cache
 def get_response_cache() -> ResponseCache:
     # Short socket timeouts: a Redis outage must fail fast and fall back to the database.
-    redis = Redis.from_url(get_settings().redis_url, socket_timeout=0.5, socket_connect_timeout=0.5)
-    return ResponseCache(redis)
+    settings = get_settings()
+    redis = Redis.from_url(settings.redis_url, socket_timeout=0.5, socket_connect_timeout=0.5)
+    return ResponseCache(redis, enabled=settings.response_cache_enabled)
 
 
 def _etag_matches(header: str | None, etag: str) -> bool:

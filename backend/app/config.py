@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://gateway:gateway@localhost:5432/gateway"
     redis_url: str = "redis://localhost:6379/0"
 
+    # Turn the Redis response cache off, e.g. to measure what it saves (see loadtest/).
+    response_cache_enabled: bool = True
+
     # Rate limits (sliding window). Anonymous clients are identified by IP address.
     anonymous_per_minute: int = 60
     api_key_per_minute: int = 600
