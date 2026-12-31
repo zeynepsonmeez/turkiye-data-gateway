@@ -69,6 +69,7 @@ class AfadQuakes(SourceAdapter[QuakeRecord]):
         attribution="T.C. İçişleri Bakanlığı Afet ve Acil Durum Yönetimi Başkanlığı (AFAD)",
         interval_seconds=60,
         homepage="https://deprem.afad.gov.tr/",
+        cache_namespace="quakes",
         notes=["Offshore events are labelled with the nearest province."],
     )
 
