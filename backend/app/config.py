@@ -10,6 +10,18 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://gateway:gateway@localhost:5432/gateway"
     redis_url: str = "redis://localhost:6379/0"
 
+    # Rate limits (sliding window). Anonymous clients are identified by IP address.
+    anonymous_per_minute: int = 60
+    api_key_per_minute: int = 600
+    api_key_per_day: int = 10_000
+    auth_per_minute: int = 10
+
+    # Accounts and credentials.
+    session_hours: int = 12
+    max_api_keys_per_user: int = 10
+    lockout_after_failures: int = 10
+    lockout_minutes: int = 15
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
