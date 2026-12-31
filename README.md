@@ -69,6 +69,24 @@ To load past exchange rates from the TCMB archive (weekdays only, one request ev
 docker compose exec worker python -m app.ingest.backfill tcmb --days 365
 ```
 
+## Performance
+
+Measured with Locust against the full stack (50 concurrent clients, 2 API processes, a mix of the web app's requests). Details, per-endpoint numbers and the method are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+![Latency and throughput per scenario](docs/images/loadtest.svg)
+
+| Scenario | p50 | p95 | Requests/s |
+|---|---:|---:|---:|
+| No cache | 320 ms | 460 ms | 153 |
+| Redis response cache | 100 ms | 160 ms | 454 |
+| Redis + nginx micro-cache | 9 ms | 20 ms | 2,607 |
+
+Both layers together serve 17× the requests per second of the uncached API at a 23× lower p95, with no failed requests. Running one API process instead of two cut Redis's gain from 3× to 1.7×: the bottleneck was the Python process, not the database, which is why `API_WORKERS` is a setting.
+
+```bash
+loadtest/run.sh    # rebuilds the images, runs all three scenarios, rewrites docs/PERFORMANCE.md
+```
+
 ## Accounts, API keys and limits
 
 The data endpoints work without an account. An API key raises the limits.
@@ -175,7 +193,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 4. TCMB exchange rates ✅ and İBB air quality ✅
 5. Users, API keys, quotas ✅
 6. Responsive web app ✅
-7. Load tests: no cache vs. Redis vs. Redis + Nginx
+7. Load tests: no cache vs. Redis vs. Redis + nginx ✅
 8. OWASP API Top 10 security testing and report
 9. Fuel prices, nationwide air quality
 10. Production deployment
