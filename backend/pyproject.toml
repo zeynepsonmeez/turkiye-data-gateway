@@ -18,6 +18,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3",
+    "fakeredis[lua]>=2.26",
     "ruff>=0.8",
 ]
 
@@ -47,4 +48,6 @@ known-first-party = ["app"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-p no:cacheprovider"
-markers = ["integration: needs a PostgreSQL/PostGIS database in TEST_DATABASE_URL"]
+markers = [
+    "integration: needs PostgreSQL/PostGIS in TEST_DATABASE_URL (and Redis in TEST_REDIS_URL)",
+]
