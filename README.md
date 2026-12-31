@@ -4,7 +4,9 @@ A single, cached REST API for Türkiye's scattered open data: earthquakes, excha
 
 Sources are slow, rate-limited and published in different formats. The gateway collects them on a schedule, normalises them into PostgreSQL, keeps their history and serves them through a multi-layer cache.
 
-> Status: early development. See [docs/SOURCES.md](docs/SOURCES.md) for the data source survey.
+> Status: in development. See [docs/SOURCES.md](docs/SOURCES.md) for the data source survey.
+
+The web app at `/` shows every dataset live: an earthquake map and list, exchange rates with history charts, Istanbul's air quality stations, source health, and an API page where you can create keys.
 
 ## Architecture
 
@@ -22,15 +24,16 @@ Only Nginx is exposed; every other service stays on the internal Docker network.
 
 ## Running locally
 
-Requires Docker with Compose.
+Requires Docker with Compose. Nothing else: the web app is built inside the nginx image.
 
 ```bash
 cp .env.example .env   # then change the passwords
 docker compose up -d --build
-curl http://localhost:8080/health/ready
 ```
 
-API docs: http://localhost:8080/docs
+- Web app: http://localhost:8080
+- API reference: http://localhost:8080/docs
+- Health: http://localhost:8080/health/ready
 
 Database migrations run automatically (`migrate` service) before the API and workers start.
 
@@ -133,7 +136,24 @@ Each source is an adapter with three steps: fetch, parse, store. Celery beat sch
 - **Time zones.** Every timestamp is stored and returned in UTC. Sources that publish local time (İBB, Kandilli) are converted from Europe/Istanbul.
 - **Idempotent upserts.** Events are keyed by `(source, source_event_id)`. Unchanged rows are not rewritten, so a run reports only real inserts and updates.
 
-nginx reads its configuration at start-up. After editing `nginx/`, reload it: `docker compose exec nginx nginx -s reload`.
+nginx's configuration and the web app are baked into its image, so `docker compose up -d --build` applies changes to either.
+
+## Web app
+
+React, TypeScript and Vite in [`frontend/`](frontend/). Maps use MapLibre with OpenFreeMap vector tiles (no API key); charts are drawn in SVG by hand, without a chart library.
+
+- **Same origin.** nginx serves the built app at `/` and proxies `/v1`, so the browser never makes a cross-origin API call and no CORS configuration exists.
+- **Content-Security-Policy.** Scripts and styles only from the site itself, no inline scripts or `eval`; tiles only from OpenFreeMap; nothing may frame the site. Verified with zero policy violations on every page.
+- **Caching.** Hashed assets are cached for a year as immutable; `index.html` is revalidated on every load, so a deploy is picked up immediately. The map pages and MapLibre (~290 kB gzipped) load only when visited.
+- **Responsive and accessible.** Works from 360 px wide without horizontal scrolling. Light and dark themes (following the system by default), Turkish and English. Native form controls, visible focus, a skip link, keyboard-readable charts with a hidden data table, and focus moved to the content on navigation.
+- **Session handling.** The dashboard session token lives in `sessionStorage`: it survives a reload, not closing the tab. The CSP above is what limits the risk of script-readable storage.
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173, proxies the API on :8080
+npm run lint && npm run typecheck && npm test
+```
 
 ## Development
 
@@ -154,7 +174,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 3. Cache layer: event-driven invalidation, stampede protection, stale-while-revalidate, normalised cache keys ✅
 4. TCMB exchange rates ✅ and İBB air quality ✅
 5. Users, API keys, quotas ✅
-6. Responsive web dashboard
+6. Responsive web app ✅
 7. Load tests: no cache vs. Redis vs. Redis + Nginx
 8. OWASP API Top 10 security testing and report
 9. Fuel prices, nationwide air quality

@@ -72,10 +72,10 @@ services:
     command: ["celery", "-A", "app.worker", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
 
   nginx:
-    image: nginx:1.27-alpine
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/snippets:/etc/nginx/snippets:ro
+    # Serves the web app and proxies the API; see nginx/Dockerfile.
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
     ports:
       - "${HTTP_PORT:-8080}:80"
     depends_on:

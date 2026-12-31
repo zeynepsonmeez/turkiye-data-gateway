@@ -1,0 +1,121 @@
+/*
+ * Design tokens. Neutral, warm greys; colour is reserved for meaning (magnitude, air
+ * quality, direction of change, state). Every text/background pair below meets WCAG AA.
+ */
+
+:root {
+  --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas,
+    monospace;
+
+  /* Type scale (px): 12 13 14 16 20 28 */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+
+  /* Spacing on a 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --content-width: 1200px;
+  --header-height: 56px;
+
+  color-scheme: light;
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f1efea;
+  --border: #e3e0d8;
+  --border-strong: #cfcbc0;
+  --text: #1c1b19;
+  --text-2: #57544c;
+  --text-3: #75716a;
+  --accent: #1d4ed8;
+  --accent-text: #ffffff;
+  --focus: #1d4ed8;
+
+  --ok: #1f7a3d;
+  --warn: #9a5b00;
+  --bad: #b42318;
+  --up: #1f7a3d;
+  --down: #b42318;
+
+  /* Earthquake magnitude bands */
+  --mag-1: #8c887f;
+  --mag-2: #c99a2e;
+  --mag-3: #dd6b20;
+  --mag-4: #c53030;
+  --mag-5: #7b1d1d;
+
+  /* National AQI bands */
+  --aqi-good: #2f9e44;
+  --aqi-moderate: #d9a400;
+  --aqi-sensitive: #e8590c;
+  --aqi-unhealthy: #d0312d;
+  --aqi-very: #8a3ea8;
+  --aqi-hazardous: #7a1f2b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211;
+  --surface: #1a1a18;
+  --surface-2: #222220;
+  --border: #2e2d2a;
+  --border-strong: #423f3a;
+  --text: #ecebe6;
+  --text-2: #b5b1a8;
+  --text-3: #8f8b83;
+  --accent: #7aa2ff;
+  --accent-text: #0b1530;
+  --focus: #7aa2ff;
+
+  --ok: #5cc27d;
+  --warn: #e0a64a;
+  --bad: #ff7b72;
+  --up: #5cc27d;
+  --down: #ff7b72;
+
+  --mag-1: #8f8b83;
+  --mag-2: #d6a83c;
+  --mag-3: #f07f36;
+  --mag-4: #f05252;
+  --mag-5: #ff8a8a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211;
+    --surface: #1a1a18;
+    --surface-2: #222220;
+    --border: #2e2d2a;
+    --border-strong: #423f3a;
+    --text: #ecebe6;
+    --text-2: #b5b1a8;
+    --text-3: #8f8b83;
+    --accent: #7aa2ff;
+    --accent-text: #0b1530;
+    --focus: #7aa2ff;
+    --ok: #5cc27d;
+    --warn: #e0a64a;
+    --bad: #ff7b72;
+    --up: #5cc27d;
+    --down: #ff7b72;
+    --mag-1: #8f8b83;
+    --mag-2: #d6a83c;
+    --mag-3: #f07f36;
+    --mag-4: #f05252;
+    --mag-5: #ff8a8a;
+  }
+}
