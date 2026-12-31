@@ -1,6 +1,7 @@
 from redis.exceptions import LockError
 
 from app.cache import get_redis
+from app.caching.http import get_response_cache
 from app.db import get_session_factory
 from app.ingest.runner import run_source
 from app.worker import app
@@ -15,7 +16,9 @@ def run(source: str) -> dict:
     if not lock.acquire(blocking=False):
         return {"source": source, "outcome": "skipped_locked"}
     try:
-        return run_source(source, get_session_factory()).as_dict()
+        return run_source(
+            source, get_session_factory(), on_change=get_response_cache().bump
+        ).as_dict()
     finally:
         try:
             lock.release()

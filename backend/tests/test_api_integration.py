@@ -1,10 +1,14 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import get_session
+from app.caching.http import get_response_cache
+from app.caching.store import ResponseCache
+from app.db import get_session, get_session_factory
 from app.ingest.adapters.afad import AfadQuakes
 from app.ingest.quakes import store_quakes
 from app.main import app
@@ -16,7 +20,12 @@ WINDOW = "since=2026-12-31T00:00:00Z&until=2027-01-01T00:00:00Z"
 
 
 @pytest.fixture
-def client(session_factory):
+def cache():
+    return ResponseCache(fakeredis.FakeRedis())
+
+
+@pytest.fixture
+def client(session_factory, cache):
     with session_factory() as session:
         store_quakes(session, AfadQuakes().parse(FIXTURE).records)
         session.commit()
@@ -26,6 +35,8 @@ def client(session_factory):
             yield session
 
     app.dependency_overrides[get_session] = override
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
+    app.dependency_overrides[get_response_cache] = lambda: cache
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -91,3 +102,43 @@ def test_stored_text_is_returned_as_data(client: TestClient) -> None:
     response = client.get(f"/v1/quakes?{WINDOW}")
     assert response.headers["content-type"].startswith("application/json")
     assert datetime.fromisoformat(response.json()["items"][0]["occurred_at"]).tzinfo == UTC
+
+
+def test_second_request_is_served_from_cache(client: TestClient) -> None:
+    first = client.get(f"/v1/quakes?{WINDOW}")
+    second = client.get(f"/v1/quakes?{WINDOW}&unknown=ignored")
+
+    assert first.headers["x-cache"] == "MISS"
+    assert second.headers["x-cache"] == "HIT"
+    assert first.json() == second.json()
+
+
+def test_conditional_request_returns_304(client: TestClient) -> None:
+    etag = client.get(f"/v1/quakes?{WINDOW}").headers["etag"]
+
+    response = client.get(f"/v1/quakes?{WINDOW}", headers={"If-None-Match": etag})
+
+    assert response.status_code == 304
+    assert response.content == b""
+
+
+def test_new_data_is_visible_after_invalidation(client: TestClient, session_factory, cache) -> None:
+    assert len(client.get(f"/v1/quakes?{WINDOW}").json()["items"]) == 3
+
+    with session_factory() as session:
+        record = AfadQuakes().parse(FIXTURE).records[0]
+        store_quakes(session, [replace(record, source_event_id="1", magnitude=5.1)])
+        session.commit()
+
+    # Without a version bump the cached page is still served...
+    assert len(client.get(f"/v1/quakes?{WINDOW}").json()["items"]) == 3
+    # ...ingestion bumps it after storing, and the next request sees the new event.
+    cache.bump("quakes")
+    response = client.get(f"/v1/quakes?{WINDOW}")
+    assert response.headers["x-cache"] == "MISS"
+    assert len(response.json()["items"]) == 4
+
+
+def test_not_found_is_not_cached(client: TestClient) -> None:
+    assert client.get("/v1/quakes/999999").status_code == 404
+    assert client.get("/v1/quakes/999999").status_code == 404

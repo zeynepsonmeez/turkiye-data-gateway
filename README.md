@@ -9,7 +9,7 @@ Sources are slow, rate-limited and published in different formats. The gateway c
 ## Architecture
 
 ```
-client ──► Nginx (TLS, rate limit, micro-cache)
+client ──► Nginx (TLS, rate limit, 2 s micro-cache)
               │
               ▼
            FastAPI ──► Redis (response cache, rate limits, locks)
@@ -50,6 +50,24 @@ curl "http://localhost:8080/v1/quakes?min_mag=4&bbox=25.5,35.8,44.8,42.1"
 curl "http://localhost:8080/v1/quakes/near?lat=38.42&lon=27.14&radius_km=100"
 ```
 
+## Caching
+
+Three layers, each with a job:
+
+| Layer | Where | What it does |
+|---|---|---|
+| L1 micro-cache | nginx | Keeps public `/v1/` responses for 2 s with request coalescing (`proxy_cache_lock`), so a burst of identical requests reaches the API once. Requests carrying `Authorization` or `X-API-Key` bypass it. Header: `X-Micro-Cache`. |
+| L2 response cache | Redis | The real cache, described below. Header: `X-Cache` (`HIT`, `MISS`, `STALE`, `BYPASS`). |
+| Client | HTTP | `ETag` on every response, `304 Not Modified` for `If-None-Match`, and `Cache-Control: max-age, stale-while-revalidate`. |
+
+The Redis layer:
+
+- **Event-driven invalidation.** Keys carry a per-namespace version. When ingestion changes rows it increments the version, so every older entry stops being read immediately and expires on its own; nothing has to be found and deleted. A new earthquake is visible on the next request, not after a TTL.
+- **Stampede protection.** On a miss one request takes a short Redis lock and queries the database; concurrent requests for the same key wait for its result. Tested with 50 threads against a real Redis: one database query.
+- **Stale-while-revalidate.** After 30 s an entry is served stale for up to 5 minutes while a single background task refreshes it, so no client waits on a refresh. A failed refresh keeps the stale entry.
+- **Normalised keys.** Keys are built from validated parameters, not the raw query string: unknown parameters, parameter order and spellings such as `3` vs `3.0` or `Z` vs `+03:00` map to the same entry. Clients cannot flood the cache with variants or plant entries for other requests (cache poisoning).
+- **Fail-open.** With Redis down, requests are served from the database (`X-Cache: BYPASS`). Errors are never cached.
+
 ## Ingestion
 
 Each source is an adapter with three steps: fetch, parse, store. Celery beat schedules them; a Redis lock keeps one run per source at a time.
@@ -75,7 +93,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 
 1. Project skeleton ✅
 2. Earthquakes from AFAD ✅ (Kandilli as a second source, with cross-source deduplication, follows)
-3. Cache layer: event-driven invalidation, stampede protection, stale-while-revalidate, normalised cache keys
+3. Cache layer: event-driven invalidation, stampede protection, stale-while-revalidate, normalised cache keys ✅
 4. TCMB exchange rates and İBB air quality
 5. Users, API keys, quotas
 6. Responsive web dashboard

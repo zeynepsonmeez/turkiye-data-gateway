@@ -34,8 +34,10 @@ def run_source(
     session_factory: sessionmaker[Session],
     *,
     client_factory: Callable[[], httpx.Client] = new_client,
+    on_change: Callable[[str], object] | None = None,
     now: datetime | None = None,
 ) -> RunResult:
+    """Run one source once. `on_change(namespace)` is called after rows changed."""
     adapter = ADAPTERS[name]
     now = now or datetime.now(UTC)
 
@@ -65,6 +67,13 @@ def run_source(
 
         circuit.record_success(status, now, len(parsed.records))
         session.commit()
+
+    if changed and on_change is not None:
+        try:
+            on_change(adapter.info.cache_namespace)
+        except Exception:
+            # The data is stored; at worst cached responses live until their TTL.
+            log.exception("%s: could not invalidate cache namespace", name)
 
     if parsed.rejected:
         log.warning("%s: rejected %d invalid records", name, parsed.rejected)

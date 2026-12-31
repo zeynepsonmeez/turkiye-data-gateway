@@ -140,3 +140,36 @@ def test_a_malformed_response_does_not_touch_stored_data(session_factory) -> Non
     assert result.outcome == "failed"
     with session_factory() as session:
         assert session.scalar(select(func.count()).select_from(Quake)) == 3
+
+
+def test_run_source_invalidates_the_cache_only_when_data_changes(session_factory) -> None:
+    bumped: list[str] = []
+
+    def run():
+        return run_source(
+            "afad",
+            session_factory,
+            client_factory=mock_client(httpx.Response(200, content=FIXTURE)),
+            on_change=bumped.append,
+            now=NOW,
+        )
+
+    run()
+    run()
+
+    assert bumped == ["quakes"]
+
+
+def test_a_failing_invalidation_does_not_fail_the_run(session_factory) -> None:
+    def broken(namespace: str) -> None:
+        raise ConnectionError("redis down")
+
+    result = run_source(
+        "afad",
+        session_factory,
+        client_factory=mock_client(httpx.Response(200, content=FIXTURE)),
+        on_change=broken,
+        now=NOW,
+    )
+
+    assert result.outcome == "ok"

@@ -24,6 +24,8 @@ class SourceInfo:
     attribution: str
     interval_seconds: int
     homepage: str
+    # Cache namespace whose version is bumped when this source changes data.
+    cache_namespace: str
     notes: list[str] = field(default_factory=list)
 
 
