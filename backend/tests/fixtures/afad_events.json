@@ -1,0 +1,8 @@
+[
+  {"rms":"0.63","eventID":"739788","location":"Akdeniz","latitude":"35.42633","longitude":"23.31667","depth":"6.8","type":"ML","magnitude":"3.7","country":null,"province":"Muğla","district":"Bodrum","neighborhood":null,"date":"2026-12-31T19:03:52","isEventUpdate":false,"lastUpdateDate":null},
+  {"rms":"0.95","eventID":"739786","location":"Akdeniz","latitude":"35.70333","longitude":"22.68317","depth":"6.58","type":"ML","magnitude":"3.8","country":null,"province":"İzmir","district":"Çeşme","neighborhood":null,"date":"2026-12-31T19:19:09","isEventUpdate":false,"lastUpdateDate":null},
+  {"rms":"0.41","eventID":"739760","location":"Saimbeyli (Adana)","latitude":"37.89067","longitude":"36.22967","depth":"5.01","type":"ML","magnitude":"2.1","country":"Türkiye","province":"Adana","district":"Saimbeyli","neighborhood":"Kuşcu","date":"2026-12-31T17:51:27","isEventUpdate":true,"lastUpdateDate":"2026-12-31T18:02:10"},
+  {"rms":"0.5","eventID":"not-a-number","location":"x","latitude":"37","longitude":"36","depth":"5","type":"ML","magnitude":"2","date":"2026-12-31T10:00:00"},
+  {"rms":"0.5","eventID":"739999","location":"<script>alert(1)</script>","latitude":"137","longitude":"36","depth":"5","type":"ML","magnitude":"2","date":"2026-12-31T10:00:00"},
+  "not an object"
+]
