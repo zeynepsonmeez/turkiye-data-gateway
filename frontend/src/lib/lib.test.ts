@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+
+import { magnitudeBand, magnitudeRadius } from "./bands";
+import { formatDay, formatRate, formatRelative, formatSignedPercent, percentChange } from "./format";
+import { en, tr } from "./messages";
+import { interpolate } from "./preferences";
+import { linearScale, nearestIndex, niceTicks } from "./scale";
+
+describe("messages", () => {
+  it("has the same keys in Turkish and English", () => {
+    expect(Object.keys(tr).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it("uses the same placeholders in both languages", () => {
+    const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+    for (const key of Object.keys(en) as (keyof typeof en)[]) {
+      expect(placeholders(tr[key]), key).toEqual(placeholders(en[key]));
+    }
+  });
+
+  it("interpolates and leaves unknown placeholders visible", () => {
+    expect(interpolate("{count} of {total}", { count: 3, total: 5 })).toBe("3 of 5");
+    expect(interpolate("{missing}", {})).toBe("{missing}");
+  });
+});
+
+describe("format", () => {
+  it("shows TCMB rates with four decimals in the reader's locale", () => {
+    expect(formatRate("51.599300", "en")).toBe("51.5993");
+    expect(formatRate("51.599300", "tr")).toBe("51,5993");
+    expect(formatRate(null, "en")).toBe("—");
+  });
+
+  it("formats a bulletin date without shifting it across time zones", () => {
+    expect(formatDay("2026-12-31", "en")).toBe("31 Dec 2026");
+  });
+
+  it("signs percentage changes with a true minus sign", () => {
+    expect(formatSignedPercent(percentChange(102, 100), "en")).toBe("+2.00%");
+    expect(formatSignedPercent(-0.5, "en")).toBe("−0.50%");
+    expect(formatSignedPercent(0, "en")).toBe("±0.00%");
+    expect(formatSignedPercent(-0.004, "en")).toBe("±0.00%");
+  });
+
+  it("formats relative times", () => {
+    const now = Date.parse("2026-12-31T12:00:00Z");
+    expect(formatRelative("2026-12-31T11:58:00Z", "en", now)).toBe("2 minutes ago");
+    expect(formatRelative("2026-12-31T09:00:00Z", "en", now)).toBe("3 hours ago");
+  });
+});
+
+describe("bands", () => {
+  it("assigns magnitude bands at their lower bounds", () => {
+    expect(magnitudeBand(2.9).token).toBe("--mag-1");
+    expect(magnitudeBand(3).token).toBe("--mag-2");
+    expect(magnitudeBand(6.4).token).toBe("--mag-5");
+  });
+
+  it("keeps circle sizes readable at both ends", () => {
+    expect(magnitudeRadius(0.5)).toBeGreaterThanOrEqual(3);
+    expect(magnitudeRadius(7.8)).toBeLessThanOrEqual(22);
+    expect(magnitudeRadius(5)).toBeGreaterThan(magnitudeRadius(3));
+  });
+});
+
+describe("scale", () => {
+  it("maps a domain onto a range", () => {
+    const y = linearScale([0, 100], [200, 0]);
+    expect(y(0)).toBe(200);
+    expect(y(50)).toBe(100);
+  });
+
+  it("chooses round tick values that cover the data", () => {
+    expect(niceTicks(51.2, 54.7, 4)).toEqual([51, 52, 53, 54, 55]);
+    const ticks = niceTicks(0, 138, 4);
+    expect(ticks[0]).toBe(0);
+    expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(138);
+  });
+
+  it("finds the nearest point", () => {
+    expect(nearestIndex([0, 10, 20, 30], 14)).toBe(1);
+    expect(nearestIndex([0, 10, 20, 30], 16)).toBe(2);
+    expect(nearestIndex([], 5)).toBe(-1);
+  });
+});
