@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.caching.http import get_response_cache
 from app.caching.store import ResponseCache
-from app.db import get_session, get_session_factory
+from app.db import get_session_factory
 from app.ingest.adapters.afad import AfadQuakes
 from app.ingest.quakes import store_quakes
 from app.main import app
@@ -30,11 +30,6 @@ def client(session_factory, cache):
         store_quakes(session, AfadQuakes().parse(FIXTURE).records)
         session.commit()
 
-    def override():
-        with session_factory() as session:
-            yield session
-
-    app.dependency_overrides[get_session] = override
     app.dependency_overrides[get_session_factory] = lambda: session_factory
     app.dependency_overrides[get_response_cache] = lambda: cache
     yield TestClient(app)
