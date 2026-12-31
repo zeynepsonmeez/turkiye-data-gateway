@@ -1,11 +1,14 @@
 from datetime import UTC, datetime, timedelta
 
+import fakeredis
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.api.params import next_offset, parse_bbox, time_window
-from app.db import get_session
+from app.caching.http import get_response_cache
+from app.caching.store import ResponseCache
+from app.db import get_session_factory
 from app.main import app
 
 NOW = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
@@ -55,8 +58,9 @@ def test_next_offset_stops_at_the_last_page_and_the_offset_cap() -> None:
 
 @pytest.fixture
 def client():
-    # Validation fails before the database is touched; this session must never be used.
-    app.dependency_overrides[get_session] = lambda: None
+    # Validation fails before the cache or the database is touched.
+    app.dependency_overrides[get_session_factory] = lambda: None
+    app.dependency_overrides[get_response_cache] = lambda: ResponseCache(fakeredis.FakeRedis())
     yield TestClient(app)
     app.dependency_overrides.clear()
 
