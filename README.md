@@ -43,6 +43,9 @@ Database migrations run automatically (`migrate` service) before the API and wor
 | `GET /v1/quakes/{id}` | One earthquake. |
 | `GET /v1/fx/rates` | The TCMB bulletin in effect on `date` (default today; weekends and holidays fall back to the last bulletin). Optional `codes=USD,EUR`. |
 | `GET /v1/fx/{code}/history` | Daily rates of one currency between `since` and `until`, oldest first. Default: last 90 days; at most 10 years. |
+| `GET /v1/air/stations` | Istanbul air quality stations, each with its latest reading (null if the station has not reported for 6 hours). |
+| `GET /v1/air/stations/near` | Closest stations to `lat`,`lon` within `radius_km` (≤ 100), with `distance_km`. |
+| `GET /v1/air/stations/{id}/readings` | Hourly readings of a station between `since` and `until`, oldest first. Default: last 24 hours; at most 31 days. |
 | `GET /v1/meta/sources` | Every upstream source with attribution and health: `ok`, `degraded`, `stale`, `circuit_open`, `never_run`. |
 
 All timestamps are UTC (ISO 8601). Exchange rates are decimal strings (TRY per `unit`; JPY is quoted per 100) so no precision is lost to floating point.
@@ -52,7 +55,10 @@ curl "http://localhost:8080/v1/quakes?min_mag=4&bbox=25.5,35.8,44.8,42.1"
 curl "http://localhost:8080/v1/quakes/near?lat=38.42&lon=27.14&radius_km=100"
 curl "http://localhost:8080/v1/fx/rates?codes=USD,EUR"
 curl "http://localhost:8080/v1/fx/eur/history?since=2026-01-01"
+curl "http://localhost:8080/v1/air/stations/near?lat=41.0082&lon=28.9784"
 ```
+
+Air quality readings carry PM10, SO2, O3, NO2 and CO concentrations, the AQI, the dominant pollutant and a `category` derived from the national index bands (`good`, `moderate`, `unhealthy_for_sensitive`, `unhealthy`, `very_unhealthy`, `hazardous`).
 
 To load past exchange rates from the TCMB archive (weekdays only, one request every 0.5 s):
 
@@ -85,6 +91,8 @@ Each source is an adapter with three steps: fetch, parse, store. Celery beat sch
 - **Untrusted upstream data (OWASP API10).** Responses are size-capped, redirects are not followed, XML is parsed with defusedxml (no external entities or entity expansion), and every record is validated with Pydantic. Invalid records are dropped and counted; a malformed response never touches stored data.
 - **Retries.** Timeouts, connection errors, 429 and 5xx are retried with exponential backoff and jitter; other errors are not.
 - **Circuit breaker.** After 3 consecutive failures a source is skipped for 5 minutes, then retried; each failed trial doubles the pause, up to 2 hours. State lives in PostgreSQL, so every worker sees it.
+- **Partial failure.** Sources that need several requests (İBB: one per station) store what succeeded and count the rest; a run fails only if every request fails, or if the source answers but no reading has values, so a silent outage still shows up in source health.
+- **Time zones.** Every timestamp is stored and returned in UTC. Sources that publish local time (İBB, Kandilli) are converted from Europe/Istanbul.
 - **Idempotent upserts.** Events are keyed by `(source, source_event_id)`. Unchanged rows are not rewritten, so a run reports only real inserts and updates.
 
 ## Development
@@ -104,7 +112,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 1. Project skeleton ✅
 2. Earthquakes from AFAD ✅ (Kandilli as a second source, with cross-source deduplication, follows)
 3. Cache layer: event-driven invalidation, stampede protection, stale-while-revalidate, normalised cache keys ✅
-4. TCMB exchange rates ✅ and İBB air quality
+4. TCMB exchange rates ✅ and İBB air quality ✅
 5. Users, API keys, quotas
 6. Responsive web dashboard
 7. Load tests: no cache vs. Redis vs. Redis + Nginx
@@ -114,4 +122,4 @@ Integration tests use a separate `gateway_test` database on the same server and 
 
 ## Data sources and attribution
 
-Exchange rates: Türkiye Cumhuriyet Merkez Bankası (TCMB). Earthquake data: AFAD and Boğaziçi University Kandilli Observatory (KRDAE). Air quality: Istanbul Metropolitan Municipality Open Data. Each source keeps its own terms; see [docs/SOURCES.md](docs/SOURCES.md).
+Exchange rates: Türkiye Cumhuriyet Merkez Bankası (TCMB). Earthquake data: AFAD and Boğaziçi University Kandilli Observatory (KRDAE). Air quality: İstanbul Büyükşehir Belediyesi (İBB) Açık Veri Portalı. Each source keeps its own terms; see [docs/SOURCES.md](docs/SOURCES.md).

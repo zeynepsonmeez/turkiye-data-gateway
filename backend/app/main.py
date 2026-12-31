@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import fx, meta, quakes
+from app.api import air, fx, meta, quakes
 from app.cache import get_redis
 from app.config import get_settings
 from app.db import get_engine
@@ -18,6 +18,7 @@ app = FastAPI(
 
 app.include_router(quakes.router)
 app.include_router(fx.router)
+app.include_router(air.router)
 app.include_router(meta.router)
 
 

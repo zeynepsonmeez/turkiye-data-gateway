@@ -15,7 +15,7 @@ Checked on 2026-12-31 by calling each endpoint directly. Response times are sing
 
 | Source | Endpoint | Format | Key needed | Response | Terms and notes |
 |---|---|---|---|---|---|
-| İBB air quality | `https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler/GetAQIStations`, measurements: `GetAQIByStationId?StationId=&StartDate=&EndDate=` | JSON | No | ~0.5–0.7 s | Istanbul only. Hourly concentrations (PM10, SO2, O3, NO2, CO) and AQI with a Turkish status text. Station locations as WKT points. |
+| İBB air quality | `https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler/GetAQIStations`, measurements: `GetAQIByStationId?StationId=&StartDate=&EndDate=` | JSON | No | ~0.5–0.7 s | Istanbul only. Hourly concentrations (PM10, SO2, O3, NO2, CO) and AQI with a Turkish status text. Station locations as WKT points. Read times and the request window are Istanbul local time. **The window must start on the hour:** with minutes in `StartDate` the API returns one row per hour with every value null (checked 2027-01-01). |
 | Open-Meteo air quality | `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=&longitude=&current=` | JSON | No | ~1.5 s | Model data, not station measurements; covers all of Türkiye. Free for non-commercial use with attribution. |
 | Fuel prices (Opet) | `https://api.opet.com.tr/api/fuelprices/prices?ProvinceCode=34` | JSON | No | **~5.1 s** | Undocumented endpoint used by the company website; no published terms. Can change or disappear without notice. Use rarely, cache aggressively, and treat as optional. |
 | EPDK fuel prices | `https://www.epdk.gov.tr/...` | HTML | No | ~2.6 s | No machine-readable API found. Not usable without scraping. |

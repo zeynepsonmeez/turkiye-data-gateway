@@ -1,0 +1,91 @@
+[
+ {
+  "ReadTime": "2026-12-31T21:00:00",
+  "Concentration": {
+   "PM10": 46.0,
+   "SO2": 3.7,
+   "O3": 5.2,
+   "NO2": 66.9,
+   "CO": null
+  },
+  "AQI": {
+   "PM10": 42.0,
+   "SO2": 2.0,
+   "O3": 8.0,
+   "NO2": 33.0,
+   "CO": null,
+   "AQIIndex": 42.0,
+   "ContaminantParameter": "PM10",
+   "State": "Hava kalitesi memnun edici ve hava kirliliği az riskli veya hiç risk teşkil etmiyor.",
+   "Color": "#13a261"
+  }
+ },
+ {
+  "ReadTime": "2026-12-31T22:00:00",
+  "Concentration": {
+   "PM10": 54.0,
+   "SO2": 4.0,
+   "O3": 3.2,
+   "NO2": 65.6,
+   "CO": null
+  },
+  "AQI": {
+   "PM10": 42.0,
+   "SO2": 2.0,
+   "O3": 6.0,
+   "NO2": 32.0,
+   "CO": null,
+   "AQIIndex": 42.0,
+   "ContaminantParameter": "PM10",
+   "State": "Hava kalitesi memnun edici ve hava kirliliği az riskli veya hiç risk teşkil etmiyor.",
+   "Color": "#13a261"
+  }
+ },
+ {
+  "ReadTime": "2026-12-31T23:00:00",
+  "Concentration": {
+   "PM10": 64.5,
+   "SO2": 4.1,
+   "O3": 5.9,
+   "NO2": 70.4,
+   "CO": null
+  },
+  "AQI": {
+   "PM10": 43.0,
+   "SO2": 2.0,
+   "O3": 5.0,
+   "NO2": 34.0,
+   "CO": null,
+   "AQIIndex": 43.0,
+   "ContaminantParameter": "PM10",
+   "State": "Hava kalitesi memnun edici ve hava kirliliği az riskli veya hiç risk teşkil etmiyor.",
+   "Color": "#13a261"
+  }
+ },
+ {
+  "ReadTime": "2027-01-01T00:00:00",
+  "Concentration": null,
+  "AQI": null
+ },
+ {
+  "ReadTime": "2026-12-31T20:00:00",
+  "Concentration": {
+   "PM10": -5.0,
+   "SO2": 1.0,
+   "O3": 1.0,
+   "NO2": 1.0,
+   "CO": null
+  },
+  "AQI": {
+   "AQIIndex": 10.0,
+   "ContaminantParameter": "PM10"
+  }
+ },
+ {
+  "ReadTime": "not a time",
+  "Concentration": {
+   "PM10": 5.0
+  },
+  "AQI": null
+ }
+]
