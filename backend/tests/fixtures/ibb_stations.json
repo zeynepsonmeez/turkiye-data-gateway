@@ -1,0 +1,32 @@
+[
+ {
+  "Id": "6b7a9840-1e13-4045-a79d-0f881c4852ad",
+  "Name": "Maslak",
+  "Adress": "İstanbul / Sarıyer - Turkey",
+  "Location": "POINT (29.024512004171349 41.100072371412381)"
+ },
+ {
+  "Id": "914b525e-f275-41e1-b45b-118ada8f08c3",
+  "Name": "Esenler",
+  "Adress": "İstanbul / Esenler - Turkey",
+  "Location": "POINT (28.888071049660041 41.036871407562813)"
+ },
+ {
+  "Id": "ecafeb15-905e-4257-a25a-72accf287e2a",
+  "Name": "Kadıköy",
+  "Adress": "İstanbul / Kadıköy - Turkey",
+  "Location": "POINT (29.033376300740208 40.990816663897334)"
+ },
+ {
+  "Id": "not-a-uuid",
+  "Name": "Broken",
+  "Adress": "x",
+  "Location": "POINT (29 41)"
+ },
+ {
+  "Id": "00000000-0000-0000-0000-000000000001",
+  "Name": "No location",
+  "Adress": "x",
+  "Location": "LINESTRING (1 2, 3 4)"
+ }
+]

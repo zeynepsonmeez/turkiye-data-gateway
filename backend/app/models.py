@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Float,
+    ForeignKey,
     Integer,
     Numeric,
     String,
@@ -83,6 +84,53 @@ class FxRate(Base):
     forex_selling: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     banknote_buying: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     banknote_selling: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AirStation(Base):
+    """An air quality monitoring station. `geom` is generated in the migration, as for quakes."""
+
+    __tablename__ = "air_stations"
+    __table_args__ = (
+        UniqueConstraint("source", "source_station_id", name="uq_air_stations_source_station"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))
+    source_station_id: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(100))
+    address: Mapped[str | None] = mapped_column(String(200))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AirReading(Base):
+    """Hourly pollutant concentrations (µg/m³; CO in µg/m³ as published) and the AQI."""
+
+    __tablename__ = "air_readings"
+    __table_args__ = (
+        UniqueConstraint("station_id", "measured_at", name="uq_air_readings_station_time"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    station_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("air_stations.id", ondelete="CASCADE")
+    )
+    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    pm10: Mapped[float | None] = mapped_column(Float)
+    so2: Mapped[float | None] = mapped_column(Float)
+    o3: Mapped[float | None] = mapped_column(Float)
+    no2: Mapped[float | None] = mapped_column(Float)
+    co: Mapped[float | None] = mapped_column(Float)
+    aqi: Mapped[float | None] = mapped_column(Float)
+    dominant_pollutant: Mapped[str | None] = mapped_column(String(8))
     ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
