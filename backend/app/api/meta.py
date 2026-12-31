@@ -3,9 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.db import get_session
+from app.db import get_session_factory
 from app.ingest import circuit
 from app.ingest.base import SourceAdapter
 from app.ingest.registry import ADAPTERS
@@ -34,13 +34,14 @@ def health(adapter: SourceAdapter, status: SourceStatus | None, now: datetime) -
 
 
 @router.get("/sources", response_model=list[SourceOut])
-def list_sources(session: Annotated[Session, Depends(get_session)]):
+def list_sources(sessions: Annotated[sessionmaker[Session], Depends(get_session_factory)]):
     """Every upstream source with its attribution and freshness.
 
     Error messages from upstream stay internal; clients only see a health label.
     """
     now = datetime.now(UTC)
-    statuses = {s.source: s for s in session.scalars(select(SourceStatus))}
+    with sessions() as session:
+        statuses = {s.source: s for s in session.scalars(select(SourceStatus))}
     result = []
     for name, adapter in ADAPTERS.items():
         status = statuses.get(name)

@@ -9,10 +9,10 @@ Sources are slow, rate-limited and published in different formats. The gateway c
 ## Architecture
 
 ```
-client ──► Nginx (TLS, rate limit, 2 s micro-cache)
+client ──► Nginx (TLS, coarse per-IP limits, 2 s micro-cache)
               │
               ▼
-           FastAPI ──► Redis (response cache, rate limits, locks)
+           FastAPI (API keys, sessions, sliding-window limits) ──► Redis (cache, counters, locks)
               │
               ▼
        PostgreSQL + PostGIS ◄── Celery ingestors ◄── AFAD · Kandilli · TCMB · İBB
@@ -66,6 +66,44 @@ To load past exchange rates from the TCMB archive (weekdays only, one request ev
 docker compose exec worker python -m app.ingest.backfill tcmb --days 365
 ```
 
+## Accounts, API keys and limits
+
+The data endpoints work without an account. An API key raises the limits.
+
+```bash
+curl -X POST localhost:8080/v1/auth/register -H 'Content-Type: application/json'      -d '{"email": "you@example.com", "password": "a long passphrase you remember"}'
+curl -X POST localhost:8080/v1/auth/login -H 'Content-Type: application/json'      -d '{"email": "you@example.com", "password": "a long passphrase you remember"}'
+# -> {"access_token": "tdgs_…", "token_type": "bearer", "expires_at": "…"}
+curl -X POST localhost:8080/v1/me/keys -H "Authorization: Bearer tdgs_…"      -H 'Content-Type: application/json' -d '{"name": "laptop"}'
+# -> {"key": "tdg_…", …}   shown once; store it now
+curl localhost:8080/v1/quakes -H "X-API-Key: tdg_…"
+```
+
+| Caller | Limit |
+|---|---|
+| Anonymous | 60 requests per minute per IP |
+| API key | 600 requests per minute and 10 000 per day per key |
+| Login and registration | 10 per minute per IP in the API, 30 per minute per IP in nginx |
+
+Every response carries `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `RateLimit-Policy`; a refusal is `429` with `Retry-After`. Responses served from the nginx micro-cache cost nothing and are not counted.
+
+| Endpoint | Description |
+|---|---|
+| `POST /v1/auth/register` | Create an account. Passwords: 12–128 characters, not a common password, not containing the e-mail. |
+| `POST /v1/auth/login` | Returns a bearer session token valid for 12 hours. |
+| `POST /v1/auth/logout` | Revokes the current session token. |
+| `GET /v1/me` | The signed-in account, its key count and limits. |
+| `GET /v1/me/keys`, `POST /v1/me/keys`, `DELETE /v1/me/keys/{id}` | List, create (at most 10 active) and revoke API keys. |
+
+How it is built (OWASP API Security Top 10):
+
+- **API1, object level authorisation.** Every key query is scoped to the caller's user id. Another user's key answers `404`, exactly like a key that does not exist, so ids cannot be probed.
+- **API2, authentication.** Passwords are hashed with Argon2id. The policy follows NIST SP 800-63B: length and a blocklist, no composition rules. Login gives the same error, in the same time, for an unknown e-mail and a wrong password (an unknown account is verified against a dummy hash), and locks the account for 15 minutes after 10 failures. Session tokens and API keys are 256-bit random values stored only as SHA-256 hashes and compared in constant time. Keys are shown once, accepted only in the `X-API-Key` header (never in URLs, which end up in logs), and carry a fixed `tdg_` prefix so secret scanners can find leaked ones. An invalid key is rejected, never treated as anonymous.
+- **Why opaque tokens and not JWTs.** Sessions are looked up on every request anyway, so a signed token would add key management and `alg` pitfalls and could not be revoked before it expires. An opaque token is revoked by logout immediately.
+- **API4, resource consumption.** Sliding-window counters in Redis: unlike fixed windows they do not allow a double burst across a window boundary. If Redis is down the limiter fails open and nginx's coarse per-IP limits still apply.
+- **Client addresses cannot be spoofed.** nginx overwrites `X-Forwarded-For` with the real peer address instead of appending to what the client sent. Before this, a client could send `X-Forwarded-For: <any address>` and be rate-limited as that address. Verified live: 70 requests, each with a different forged header, were counted under one address and refused from the 61st.
+- Account responses are sent with `Cache-Control: no-store`.
+
 ## Caching
 
 Three layers, each with a job:
@@ -95,6 +133,8 @@ Each source is an adapter with three steps: fetch, parse, store. Celery beat sch
 - **Time zones.** Every timestamp is stored and returned in UTC. Sources that publish local time (İBB, Kandilli) are converted from Europe/Istanbul.
 - **Idempotent upserts.** Events are keyed by `(source, source_event_id)`. Unchanged rows are not rewritten, so a run reports only real inserts and updates.
 
+nginx reads its configuration at start-up. After editing `nginx/`, reload it: `docker compose exec nginx nginx -s reload`.
+
 ## Development
 
 ```bash
@@ -113,7 +153,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 2. Earthquakes from AFAD ✅ (Kandilli as a second source, with cross-source deduplication, follows)
 3. Cache layer: event-driven invalidation, stampede protection, stale-while-revalidate, normalised cache keys ✅
 4. TCMB exchange rates ✅ and İBB air quality ✅
-5. Users, API keys, quotas
+5. Users, API keys, quotas ✅
 6. Responsive web dashboard
 7. Load tests: no cache vs. Redis vs. Redis + Nginx
 8. OWASP API Top 10 security testing and report
