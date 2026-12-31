@@ -32,19 +32,49 @@ curl http://localhost:8080/health/ready
 
 API docs: http://localhost:8080/docs
 
+Database migrations run automatically (`migrate` service) before the API and workers start.
+
+## API
+
+| Endpoint | Description |
+|---|---|
+| `GET /v1/quakes` | Earthquakes in a time window, newest first. Filters: `since`, `until`, `min_mag`, `max_mag`, `bbox=min_lon,min_lat,max_lon,max_lat`, `source`; paging with `limit` (≤ 500) and `offset`. Default window: last 7 days. |
+| `GET /v1/quakes/near` | Earthquakes within `radius_km` (≤ 500) of `lat`,`lon`, with `distance_km`. Default window: last 30 days. |
+| `GET /v1/quakes/{id}` | One earthquake. |
+| `GET /v1/meta/sources` | Every upstream source with attribution and health: `ok`, `degraded`, `stale`, `circuit_open`, `never_run`. |
+
+All timestamps are UTC (ISO 8601). Time windows are capped at 366 days.
+
+```bash
+curl "http://localhost:8080/v1/quakes?min_mag=4&bbox=25.5,35.8,44.8,42.1"
+curl "http://localhost:8080/v1/quakes/near?lat=38.42&lon=27.14&radius_km=100"
+```
+
+## Ingestion
+
+Each source is an adapter with three steps: fetch, parse, store. Celery beat schedules them; a Redis lock keeps one run per source at a time.
+
+- **Untrusted upstream data (OWASP API10).** Responses are size-capped, redirects are not followed, and every record is validated with Pydantic. Invalid records are dropped and counted; a malformed response never touches stored data.
+- **Retries.** Timeouts, connection errors, 429 and 5xx are retried with exponential backoff and jitter; other errors are not.
+- **Circuit breaker.** After 3 consecutive failures a source is skipped for 5 minutes, then retried; each failed trial doubles the pause, up to 2 hours. State lives in PostgreSQL, so every worker sees it.
+- **Idempotent upserts.** Events are keyed by `(source, source_event_id)`. Unchanged rows are not rewritten, so a run reports only real inserts and updates.
+
 ## Development
 
 ```bash
 cd backend
 pip install -e ".[dev]"
-ruff check .
-pytest
+ruff check . && ruff format --check .
+pytest                                          # unit tests; integration tests skip
+docker compose --profile test run --rm tests    # everything, against PostGIS
 ```
+
+Integration tests use a separate `gateway_test` database on the same server and run in CI against a PostGIS service container.
 
 ## Roadmap
 
 1. Project skeleton ✅
-2. First adapter: earthquakes (AFAD, Kandilli)
+2. Earthquakes from AFAD ✅ (Kandilli as a second source, with cross-source deduplication, follows)
 3. Cache layer: event-driven invalidation, stampede protection, stale-while-revalidate, normalised cache keys
 4. TCMB exchange rates and İBB air quality
 5. Users, API keys, quotas
