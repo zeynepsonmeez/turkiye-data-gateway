@@ -20,6 +20,10 @@ class FetchError(Exception):
     """The source could not be fetched."""
 
 
+class NotFoundError(FetchError):
+    """The source answered 404: the resource does not exist (e.g. no bulletin that day)."""
+
+
 class _Retryable(Exception):
     pass
 
@@ -59,6 +63,8 @@ def _fetch_once(
     with client.stream("GET", url, params=params) as response:
         if response.status_code in RETRYABLE_STATUS:
             raise _Retryable(f"HTTP {response.status_code}")
+        if response.status_code == 404:
+            raise NotFoundError(f"{url}: HTTP 404")
         if response.status_code != 200:
             raise FetchError(f"{url}: unexpected HTTP {response.status_code}")
 
