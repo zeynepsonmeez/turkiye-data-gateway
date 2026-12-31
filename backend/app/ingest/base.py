@@ -29,8 +29,11 @@ class SourceInfo:
     notes: list[str] = field(default_factory=list)
 
 
-class SourceAdapter[T](ABC):
-    """One upstream source: fetch raw bytes, parse them into records, store them.
+class SourceAdapter[T, R = bytes](ABC):
+    """One upstream source: fetch raw data (R), parse it into records (T), store them.
+
+    R is the raw response, usually bytes; a source that needs several requests per run
+    returns a richer object.
 
     Adapters keep their upstream URLs as constants. Nothing a client sends ever becomes
     part of an upstream request (OWASP API7, SSRF).
@@ -43,10 +46,10 @@ class SourceAdapter[T](ABC):
         return self.info.name
 
     @abstractmethod
-    def fetch(self, client: httpx.Client, now: datetime) -> bytes: ...
+    def fetch(self, client: httpx.Client, now: datetime) -> R: ...
 
     @abstractmethod
-    def parse(self, raw: bytes) -> ParseResult[T]: ...
+    def parse(self, raw: R) -> ParseResult[T]: ...
 
     @abstractmethod
     def store(self, session: Session, records: list[T]) -> int:
