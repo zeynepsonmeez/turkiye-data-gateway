@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, computed_field, field_serializer
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_serializer
 
 
 class QuakeOut(BaseModel):
@@ -153,3 +153,57 @@ class NearAirStationOut(AirStationOut):
 class AirReadingsOut(BaseModel):
     station: AirStationOut
     items: list[AirReadingOut]
+
+
+class Credentials(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=False, extra="forbid")
+
+    email: EmailStr = Field(max_length=254)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    created_at: datetime
+
+
+class SessionOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105 - a scheme name, not a secret
+    expires_at: datetime
+
+
+class ApiKeyCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=64, pattern=r"^[\w .:-]+$")
+
+
+class ApiKeyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    prefix: str
+    created_at: datetime
+    last_used_at: datetime | None
+    revoked_at: datetime | None
+
+
+class ApiKeyCreated(ApiKeyOut):
+    key: str = Field(description="Shown once. Store it now; it cannot be retrieved later.")
+
+
+class UsageOut(BaseModel):
+    limit: int
+    remaining: int
+    window_seconds: int
+
+
+class MeOut(UserOut):
+    active_api_keys: int
+    max_api_keys: int
+    limits: dict[str, int]

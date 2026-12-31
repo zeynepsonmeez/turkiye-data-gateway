@@ -8,6 +8,7 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+import fakeredis
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -15,6 +16,9 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.auth.deps import get_rate_limiter
+from app.auth.ratelimit import RateLimiter
+from app.main import app
 from app.models import Base
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
@@ -67,3 +71,12 @@ def session_factory(engine: Engine) -> sessionmaker[Session]:
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY"))
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+@pytest.fixture(autouse=True)
+def rate_limiter() -> Iterator[RateLimiter]:
+    """A fresh in-memory limiter per test, so tests neither need Redis nor share counters."""
+    limiter = RateLimiter(fakeredis.FakeRedis())
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+    yield limiter
+    app.dependency_overrides.pop(get_rate_limiter, None)

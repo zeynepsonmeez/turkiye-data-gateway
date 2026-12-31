@@ -1,8 +1,10 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import air, fx, meta, quakes
+from app.api import air, auth, fx, me, meta, quakes
+from app.auth.deps import enforce_rate_limit
+from app.auth.ratelimit import RateLimitHeadersMiddleware
 from app.cache import get_redis
 from app.config import get_settings
 from app.db import get_engine
@@ -11,15 +13,23 @@ settings = get_settings()
 
 app = FastAPI(
     title="Türkiye Data Gateway",
-    version="0.1.0",
+    version="0.2.0",
     docs_url="/docs",
     redoc_url=None,
 )
 
-app.include_router(quakes.router)
-app.include_router(fx.router)
-app.include_router(air.router)
-app.include_router(meta.router)
+app.add_middleware(RateLimitHeadersMiddleware)
+
+# Data endpoints: anonymous (per-IP limit) or with an API key (per-key limit and quota).
+data = [Depends(enforce_rate_limit)]
+app.include_router(quakes.router, dependencies=data)
+app.include_router(fx.router, dependencies=data)
+app.include_router(air.router, dependencies=data)
+app.include_router(meta.router, dependencies=data)
+
+# Accounts: their own stricter limits and session authentication.
+app.include_router(auth.router)
+app.include_router(me.router)
 
 
 @app.get("/health/live", tags=["health"])
