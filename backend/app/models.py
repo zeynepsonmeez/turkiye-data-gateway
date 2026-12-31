@@ -1,6 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import BigInteger, DateTime, Float, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    Date,
+    DateTime,
+    Float,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -49,3 +61,29 @@ class SourceStatus(Base):
     consecutive_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     circuit_open_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_record_count: Mapped[int | None] = mapped_column(Integer)
+
+
+class FxRate(Base):
+    """One currency in one TCMB daily bulletin. Rates are TRY per `unit` of the currency."""
+
+    __tablename__ = "fx_rates"
+    __table_args__ = (
+        UniqueConstraint("source", "bulletin_date", "currency_code", name="uq_fx_rates_bulletin"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))
+    bulletin_date: Mapped[date] = mapped_column(Date)
+    bulletin_no: Mapped[str | None] = mapped_column(String(16))
+    currency_code: Mapped[str] = mapped_column(String(3))
+    name_tr: Mapped[str] = mapped_column(String(64))
+    name_en: Mapped[str] = mapped_column(String(64))
+    unit: Mapped[int] = mapped_column(Integer)
+    forex_buying: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    forex_selling: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    banknote_buying: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    banknote_selling: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
