@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api import meta, quakes
 from app.cache import get_redis
 from app.config import get_settings
 from app.db import get_engine
@@ -14,6 +15,9 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url=None,
 )
+
+app.include_router(quakes.router)
+app.include_router(meta.router)
 
 
 @app.get("/health/live", tags=["health"])
