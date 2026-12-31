@@ -69,3 +69,16 @@ def test_api_keys_store_only_a_hash() -> None:
 )
 def test_malformed_api_keys_are_refused(value: str) -> None:
     assert split_api_key(value) is None
+
+
+def test_secrets_containing_separators_split_correctly() -> None:
+    # token_urlsafe can produce "_" and "-"; the hex prefix keeps parsing unambiguous.
+    secret = "_" + "a-b_" * 10 + "c_"
+    assert len(secret) == 43
+    assert split_api_key(f"tdg_0123abcd_{secret}") == ("0123abcd", secret)
+
+
+def test_generated_keys_always_round_trip() -> None:
+    for _ in range(500):
+        key = new_api_key()
+        assert split_api_key(key.plaintext) == (key.prefix, key.plaintext.split("_", 2)[2])
