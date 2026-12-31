@@ -91,7 +91,7 @@ def test_get_by_id_and_404(client: TestClient) -> None:
 def test_sources_report_health_without_leaking_errors(client: TestClient) -> None:
     sources = client.get("/v1/meta/sources").json()
 
-    assert [s["name"] for s in sources] == ["afad"]
+    assert [s["name"] for s in sources] == ["afad", "tcmb"]
     assert sources[0]["health"] == "never_run"
     assert "last_error" not in sources[0]
     assert "AFAD" in sources[0]["attribution"]
