@@ -1,0 +1,25 @@
+# Load test overlay. Use through loadtest/run.sh, which runs each scenario in turn:
+#   docker compose -f docker-compose.yml -f docker-compose.loadtest.yml --profile loadtest ...
+#
+# Differences from production, and only these: the application's anonymous rate limit
+# and nginx's per-IP limits are lifted so one load generator is not throttled, and the
+# Redis response cache can be switched off for the baseline run.
+
+services:
+  api:
+    environment:
+      RESPONSE_CACHE_ENABLED: ${RESPONSE_CACHE_ENABLED:-true}
+      ANONYMOUS_PER_MINUTE: "100000000"
+
+  nginx:
+    volumes:
+      - ./loadtest/nginx-limits.conf:/etc/nginx/snippets/limits.conf:ro
+
+  locust:
+    build: ./loadtest
+    volumes:
+      - ./loadtest:/loadtest:ro
+      - ./loadtest/results:/results
+      - ./docs:/docs
+    networks: [internal]
+    profiles: [loadtest]
