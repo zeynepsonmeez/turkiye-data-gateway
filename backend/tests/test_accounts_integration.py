@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app.auth.tokens import sha256
 from app.caching.http import get_response_cache
 from app.caching.store import ResponseCache
 from app.config import get_settings
@@ -168,9 +169,13 @@ def test_key_is_shown_once_and_stored_as_a_hash(client, session_factory) -> None
     listed = client.get("/v1/me/keys", headers=auth).json()
     assert [k["id"] for k in listed] == [created["id"]]
     assert "key" not in listed[0]
+    # The secret may itself contain "_", so split only on the two separators.
+    _, prefix, secret = created["key"].split("_", 2)
+    assert prefix == created["prefix"]
     with session_factory() as session:
         stored = session.scalar(select(ApiKey.secret_hash))
-        assert created["key"].split("_")[-1] not in stored
+        assert stored == sha256(secret)
+        assert secret not in stored
 
 
 def test_a_user_cannot_see_or_revoke_another_users_key(client) -> None:

@@ -69,10 +69,12 @@ class ResponseCache:
         *,
         clock: Callable[[], float] = time.time,
         sleep: Callable[[float], None] = time.sleep,
+        enabled: bool = True,
     ) -> None:
         self.redis = redis
         self.clock = clock
         self.sleep = sleep
+        self.enabled = enabled
 
     # -- versions -------------------------------------------------------------------------
 
@@ -92,6 +94,8 @@ class ResponseCache:
     def get_or_compute(
         self, policy: CachePolicy, fp: str, compute: Compute, schedule: Schedule
     ) -> CachedBody:
+        if not self.enabled:
+            return self._uncached(compute)
         try:
             key = self._key(policy, fp)
             entry = self._read(key)

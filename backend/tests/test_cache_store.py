@@ -183,3 +183,14 @@ def test_compute_errors_propagate_and_release_the_lock(cache, redis) -> None:
 
     assert not [k for k in redis.keys("*") if k.endswith(b":lock")]
     assert cache.get_or_compute(POLICY, "fp", Computation(), Scheduled().append).status == "miss"
+
+
+def test_a_disabled_cache_always_computes(redis, clock) -> None:
+    cache = ResponseCache(redis, clock=clock, enabled=False)
+    compute = Computation()
+
+    results = [cache.get_or_compute(POLICY, "fp", compute, Scheduled().append) for _ in range(3)]
+
+    assert [r.status for r in results] == ["bypass"] * 3
+    assert compute.calls == 3
+    assert redis.keys("*") == []

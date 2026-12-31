@@ -9,4 +9,3 @@ dist/
 build/
 *.egg-info/
 celerybeat-schedule*
-.claude/
