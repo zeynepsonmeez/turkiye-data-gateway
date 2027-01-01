@@ -194,7 +194,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 5. Users, API keys, quotas ✅
 6. Responsive web app ✅
 7. Load tests: no cache vs. Redis vs. Redis + nginx ✅
-8. OWASP API Top 10 security testing and report
+8. OWASP API Top 10 security testing and report ✅ ([docs/SECURITY.md](docs/SECURITY.md))
 9. Fuel prices, nationwide air quality
 10. Production deployment
 
