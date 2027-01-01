@@ -1,0 +1,2 @@
+# A made-up API key in a frontend test (the new key is shown once), not a real secret.
+1e3f11259b0785320c97c2b1838264d2954a28bc:frontend/src/pages/Api.test.tsx:generic-api-key:135
