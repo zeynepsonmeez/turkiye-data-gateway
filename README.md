@@ -103,7 +103,7 @@ curl localhost:8080/v1/quakes -H "X-API-Key: tdg_…"
 | Caller | Limit |
 |---|---|
 | Anonymous | 60 requests per minute per IP |
-| API key | 600 requests per minute and 10 000 per day per key |
+| API key | 600 requests per minute and 10 000 per day per account, shared by its keys |
 | Login and registration | 10 per minute per IP in the API, 30 per minute per IP in nginx |
 
 Every response carries `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `RateLimit-Policy`; a refusal is `429` with `Retry-After`. Responses served from the nginx micro-cache cost nothing and are not counted.

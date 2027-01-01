@@ -110,7 +110,9 @@ def caller(
         _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
         raise
     _touch(sessions, key, limiter.redis)
-    return Caller("api_key", f"key:{key.id}", user_id=key.user_id, key_id=key.id)
+    # The quota belongs to the account, not the key: otherwise more keys would mean more
+    # quota, and revoking a key and creating a new one would reset it.
+    return Caller("api_key", f"user:{key.user_id}", user_id=key.user_id, key_id=key.id)
 
 
 def _enforce(request: Request, limiter: RateLimiter, bucket: str, limits: list[Limit]) -> None:
@@ -137,8 +139,8 @@ def enforce_rate_limit(
         limits = [Limit("anon_minute", settings.anonymous_per_minute, 60)]
     else:
         limits = [
-            Limit("key_minute", settings.api_key_per_minute, 60),
-            Limit("key_day", settings.api_key_per_day, 86_400),
+            Limit("account_minute", settings.api_key_per_minute, 60),
+            Limit("account_day", settings.api_key_per_day, 86_400),
         ]
     _enforce(request, limiter, who.bucket, limits)
     return who
