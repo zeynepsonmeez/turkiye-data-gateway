@@ -98,7 +98,7 @@ Informational findings are hardening with no direct exploit.
 | S-29 | Low | Unexpected errors during ingestion did not count as source failures | `e399abe` |
 | S-30 | Low | Nothing kept database backups out of git | `f3de397` |
 | S-31 | Low | The example-password check did not look at the password variables themselves | `11e2bdf` |
-| S-32 | Low | Base images were identified by tag only | see below |
+| S-32 | Low | Base images were identified by tag only | `d086f26` |
 
 S-12 of the first version of this report was a test isolation problem, not a vulnerability. It is listed with the operational issues at the end of this section.
 
