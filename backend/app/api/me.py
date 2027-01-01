@@ -15,7 +15,7 @@ from app.api.auth import no_store
 from app.auth.deps import CurrentUser, Sessions
 from app.auth.tokens import new_api_key
 from app.config import get_settings
-from app.models import ApiKey
+from app.models import ApiKey, User
 from app.schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, MeOut, UserOut
 
 router = APIRouter(prefix="/v1/me", tags=["accounts"], dependencies=[Depends(no_store)])
@@ -58,6 +58,9 @@ def create_key(body: ApiKeyCreate, user: CurrentUser, sessions: Sessions):
     """Create a key. The full key is in this response only; it is never shown again."""
     limit = get_settings().max_api_keys_per_user
     with sessions() as session:
+        # Lock the user's row first: counting and inserting are two statements, and
+        # without the lock parallel requests all saw room for one more key.
+        session.execute(select(User.id).where(User.id == user.id).with_for_update())
         if session.scalar(_active_keys(user.id)) >= limit:
             raise HTTPException(
                 status_code=409, detail=f"at most {limit} active keys; revoke one first"
