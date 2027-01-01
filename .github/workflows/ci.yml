@@ -63,11 +63,45 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # The production image builds the web app and bakes it into nginx; check that the
-  # configuration is valid inside the image that will be deployed.
-  nginx:
+  # Builds every image that is deployed. The nginx image bakes in the web app and its
+  # configuration, so the configuration is checked inside it. Trivy fails the build on
+  # a fixable critical vulnerability; reviewed exceptions live in .trivyignore.
+  images:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -f nginx/Dockerfile -t gateway-nginx .
-      - run: docker run --rm --add-host api:127.0.0.1 gateway-nginx nginx -t
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker run --rm --add-host api:127.0.0.1 turkiye-data-gateway-nginx nginx -t
+      - name: Scan images (Trivy)
+        run: |
+          for image in api nginx db redis; do
+            skip=""
+            # gosu only drops privileges at start-up; see docs/SECURITY.md.
+            [ "$image" = db ] && skip="--skip-files /usr/local/bin/gosu"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock               -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:latest image               --quiet --exit-code 1 --severity CRITICAL --ignore-unfixed               --ignorefile /.trivyignore $skip "turkiye-data-gateway-$image"
+          done
+
+  # Fast static checks on every push: leaked secrets anywhere in the history, insecure
+  # patterns in the Python code, and dependencies with known vulnerabilities.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # Gitleaks scans the whole history, not just this commit
+      - name: Secrets in the git history (Gitleaks)
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest git /repo --no-banner --redact
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Python code (Bandit)
+        run: pip install "bandit>=1.8" && bandit -q -r backend/app
+      - name: Python dependencies (pip-audit)
+        run: pip install ./backend "pip-audit>=2.7" && pip-audit --skip-editable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: JavaScript dependencies (npm audit)
+        working-directory: frontend
+        run: npm audit --audit-level=high
