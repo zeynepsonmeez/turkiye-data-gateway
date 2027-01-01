@@ -83,6 +83,33 @@ def test_run_source_records_success(session_factory) -> None:
         assert status.consecutive_failures == 0
 
 
+def test_an_unexpected_error_while_storing_counts_as_a_failure(
+    session_factory, monkeypatch
+) -> None:
+    # Found in a third review: only fetch and parse errors were recorded, so a database
+    # error while storing left source health showing the last success.
+    def broken_store(self, session, records):
+        session.execute(text("SELECT 1"))  # the run had started writing
+        raise RuntimeError("constraint violated: secret row data")
+
+    monkeypatch.setattr(AfadQuakes, "store", broken_store)
+
+    result = run_source(
+        "afad",
+        session_factory,
+        client_factory=mock_client(httpx.Response(200, content=FIXTURE)),
+        now=NOW,
+    )
+
+    assert result.outcome == "failed"
+    with session_factory() as session:
+        status = session.get(SourceStatus, "afad")
+        assert status.consecutive_failures == 1
+        assert status.last_attempt_at == NOW
+        assert status.last_success_at is None
+        assert status.last_error == "unexpected RuntimeError"  # no message, no data
+
+
 def test_run_source_opens_the_circuit_after_repeated_failures(session_factory) -> None:
     def failing_run(at: datetime):
         return run_source(
