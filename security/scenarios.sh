@@ -38,13 +38,16 @@ scenario() {
   scenario fragmentation
 
   echo; echo "## Memory pressure on the response cache"
-  redis redis-cache config set maxmemory 5mb >/dev/null
+  # 1 MB above what the cache already holds, so the load below is sure to fill it.
+  used=$(redis redis-cache info memory | sed -n 's/^used_memory:\([0-9]*\).*/\1/p')
+  limit=$((used + 1024 * 1024))
+  redis redis-cache config set maxmemory "$limit" >/dev/null
   versions_before=$(count redis 'cache:ver:*')
   evicted_before=$(redis redis-cache info stats | sed -n 's/^evicted_keys:\([0-9]*\).*/\1/p')
   scenario pressure-load
   evicted_after=$(redis redis-cache info stats | sed -n 's/^evicted_keys:\([0-9]*\).*/\1/p')
   versions_after=$(count redis 'cache:ver:*')
-  echo "redis-cache: maxmemory 5mb, $((evicted_after - evicted_before)) entries evicted"
+  echo "redis-cache: maxmemory $((limit / 1024)) kB (1 MB above its use), $((evicted_after - evicted_before)) entries evicted"
   echo "redis (noeviction): $versions_before cache versions before, $versions_after after;" \
        "policy $(redis redis config get maxmemory-policy | tail -n 1)"
   if [ "$((evicted_after - evicted_before))" -gt 0 ] && [ "$versions_after" -ge "$versions_before" ]; then

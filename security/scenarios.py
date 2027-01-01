@@ -27,10 +27,11 @@ def call(method: str, path: str, body=None, headers=None):
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 (fixed base)
             raw = response.read()
-            return response.status, dict(response.headers), json.loads(raw) if raw else None
+            # The headers object itself: look-ups ignore case (uvicorn sends them lowercase).
+            return response.status, response.headers, json.loads(raw) if raw else None
     except urllib.error.HTTPError as error:
         raw = error.read()
-        return error.code, dict(error.headers), json.loads(raw) if raw else None
+        return error.code, error.headers, json.loads(raw) if raw else None
 
 
 def account() -> tuple[str, str, dict]:
