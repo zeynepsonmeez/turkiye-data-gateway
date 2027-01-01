@@ -12,7 +12,7 @@ RUN npm run build
 
 # The official image, run as its nginx user (uid 101) instead of root. Not the
 # nginx-unprivileged variant: that one lagged behind nginx security releases by months.
-FROM nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 # Apply Alpine's published security updates on top of the base image;
 # openssl makes the self-signed fallback certificate (nginx/entrypoint/40-site.sh).
 RUN apk upgrade --no-cache && apk add --no-cache openssl
