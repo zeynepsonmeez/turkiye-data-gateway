@@ -79,7 +79,7 @@ is_private_ip() {
 }
 
 local_ip() {
-    ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}'
+    ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}' || true
 }
 
 # Prints a value from .env, or nothing; never fails (the first run has no .env yet).
@@ -179,7 +179,8 @@ if [ "$TLS" = letsencrypt ]; then
             TLS=selfsigned
         fi
     else
-        resolved=$(getent ahostsv4 "$NAME" | awk 'NR == 1 {print $1}')
+        # getent exits non-zero for an unknown name; that is the warning below, not an error.
+        resolved=$(getent ahostsv4 "$NAME" | awk 'NR == 1 {print $1}' || true)
         if [ -z "$resolved" ]; then
             warn "$NAME does not resolve; Let's Encrypt will fail until DNS points it here"
         elif [ -n "$(local_ip)" ] && ! is_private_ip "$(local_ip)" && [ "$resolved" != "$(local_ip)" ]; then
@@ -310,8 +311,11 @@ KEY_ACCESS="chgrp -R 101 /etc/letsencrypt/live /etc/letsencrypt/archive && chmod
 if [ "$TLS" = letsencrypt ]; then
     step "Let's Encrypt certificate"
     if docker compose run --rm --no-deps --entrypoint test certbot -f /etc/letsencrypt/live/gateway/fullchain.pem; then
-        # Also covers certificates issued before nginx stopped running as root.
+        # Also covers certificates issued before nginx stopped running as root. nginx has
+        # just started and may have fallen back to the self-signed certificate if it
+        # could not read the key yet, so restart it once the key is readable.
         docker compose run --rm --no-deps --entrypoint sh certbot -c "$KEY_ACCESS"
+        docker compose restart nginx >/dev/null
         ok "certificate already present; certbot renews it"
     else
         if [[ "$NAME" =~ ^[0-9.]+$ ]]; then
