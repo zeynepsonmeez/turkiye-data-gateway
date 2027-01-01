@@ -18,10 +18,10 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 ## Highlights
 
 - **17× the throughput, 23× lower p95 latency** with the Redis cache and the nginx micro-cache, measured with Locust against the uncached API ([PERFORMANCE.md](docs/PERFORMANCE.md)).
-- **A cache that is never stale by mistake.** Writes invalidate by versioned namespaces, concurrent misses share one query (stampede lock), and expired entries are served while a single background refresh runs.
+- **A cache that does not serve old data as current.** Ingestion invalidates by versioned namespaces, concurrent misses share one query (stampede lock), and expired entries are served while a single background refresh runs.
 - **Security and reliability reviewed in four rounds:** 31 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
 - **Least privilege throughout.** Non-root containers, a database role that can change rows but not the schema, quotas per account, and nginx that answers only its own host name.
-- **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04 ([DEPLOY.md](docs/DEPLOY.md)).
+- **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04, with certificates from Let's Encrypt's test CA; the production server follows at delivery ([DEPLOY.md](docs/DEPLOY.md)).
 - **331 backend and 43 frontend tests** (as pytest and Vitest count them, each case of a parameterised test included), and CI that scans every deployed image and fails on a critical vulnerability.
 
 ## Contents
@@ -107,6 +107,33 @@ curl "http://localhost:8080/v1/fx/eur/history?since=2026-01-01"
 curl "http://localhost:8080/v1/air/stations/near?lat=41.0082&lon=28.9784"
 ```
 
+A real answer to `GET /v1/quakes?limit=1&min_mag=2`:
+
+```json
+{
+  "items": [
+    {
+      "id": 137592,
+      "source": "afad",
+      "occurred_at": "2027-01-01T19:21:48Z",
+      "magnitude": 2.1,
+      "magnitude_type": "ML",
+      "depth_km": 7.0,
+      "latitude": 38.90617,
+      "longitude": 43.69233,
+      "location": "Muradiye (Van)",
+      "province": "Van",
+      "district": "Muradiye"
+    }
+  ],
+  "limit": 1,
+  "offset": 0,
+  "next_offset": 1
+}
+```
+
+`id` is the gateway's own; `source` says where the record came from. Times are UTC. Lists are paged with `limit` and `offset`; `next_offset` is `null` once a page comes back with fewer than `limit` items. The response came with `ETag`, `Cache-Control: public, max-age=30, stale-while-revalidate=300` and `X-Cache: MISS`.
+
 | Caller | Limit |
 |---|---|
 | Anonymous | 60 requests per minute per IP (IPv6: per /64) |
@@ -177,6 +204,18 @@ The assessment is in [docs/SECURITY.md](docs/SECURITY.md), with the raw, redacte
 security/run.sh          # every scan, at pinned tool versions (about 20 minutes)
 security/scenarios.sh    # the attack scenarios (about 10 minutes)
 ```
+
+What was verified, and on which version:
+
+| Check | Version | Evidence |
+|---|---|---|
+| Unit and integration tests, image scans (Trivy), static checks | every push, on every commit | GitHub Actions |
+| Scans: ZAP, sqlmap, Trivy, Gitleaks, Bandit, pip-audit, npm audit, BOLA check | `27b7bf5` | [SUMMARY.md](docs/security-evidence/SUMMARY.md) |
+| Attack scenarios | `392e848` | [scenarios.txt](docs/security-evidence/scenarios.txt) |
+| Deployment rehearsal on a clean Ubuntu 24.04 | `b337dc1` | [DEPLOY.md](docs/DEPLOY.md) |
+| Load test | 31 December 2026 | [PERFORMANCE.md](docs/PERFORMANCE.md) |
+
+The commits after the scans changed the example-password check (S-31), pinned the base images to digests (S-32) and edited documentation; CI ran the full test suite and the image scans on each of them.
 
 ## Web app
 
