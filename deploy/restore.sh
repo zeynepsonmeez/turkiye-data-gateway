@@ -21,9 +21,20 @@ if [ "${2:-}" != --yes ]; then
     [ "$answer" = restore ] || exit 1
 fi
 
+# No backup may run while the data is being replaced (see backup.sh).
+mkdir -p backups
+if command -v flock >/dev/null; then
+    exec 9> backups/.lock
+    flock -n 9 || { echo "a backup or another restore is running" >&2; exit 1; }
+    export BACKUP_LOCK_HELD=1
+fi
+
 # A safety copy of the current state, in case the wrong file was picked.
 "$ROOT/deploy/backup.sh"
 
+# Whatever happens from here, a failed restore included, start the services again:
+# a restore that stopped halfway must not leave the site down.
+trap 'docker compose up -d api worker beat >/dev/null' EXIT
 docker compose stop api worker beat
 docker compose exec -T db sh -c \
     'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --single-transaction' \
@@ -33,5 +44,4 @@ docker compose exec -T db sh -c \
 # counters and the task queue, and resetting the versions to 0 is exactly what would let
 # an old entry be served as current.
 docker compose exec -T redis-cache sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning FLUSHALL' > /dev/null
-docker compose up -d api worker beat
-echo "restored $file; response cache emptied"
+echo "restored $file; response cache emptied; starting the services again"
