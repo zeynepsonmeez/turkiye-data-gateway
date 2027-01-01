@@ -52,7 +52,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -121,7 +121,7 @@ jobs:
       - name: Python dependencies (pip-audit)
         # Audits exactly what the images install: the hash-pinned lock file.
         run: pip install "pip-audit==2.10.1" && pip-audit --require-hashes -r backend/requirements.lock
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "24"
       - name: JavaScript dependencies (npm audit)
