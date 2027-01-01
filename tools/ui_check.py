@@ -1,0 +1,77 @@
+"""Checks every page of the web app in a real browser and saves screenshots.
+
+For each page, at phone width (360 px) and desktop width (1280 px), in the light and the
+dark theme: no horizontal scrolling, no console errors (a CSP violation is one), and a
+screenshot in docs/screenshots/. Runs in the Playwright image against a running stack:
+
+    docker run --rm --add-host=host.docker.internal:host-gateway \
+        -v "$PWD:/work" -w /work mcr.microsoft.com/playwright/python:v1.66.0-noble \
+        python tools/ui_check.py http://host.docker.internal:8080
+
+Exits non-zero if any check fails.
+"""
+
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://localhost:8080"
+OUT = Path("docs/screenshots")
+PAGES = {
+    "overview": "/",
+    "quakes": "/quakes",
+    "fx": "/fx",
+    "air": "/air",
+    "sources": "/sources",
+    "api": "/api",
+}
+VIEWPORTS = {"phone": (360, 780), "desktop": (1280, 860)}
+THEMES = ("light", "dark")
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    failures = []
+    with sync_playwright() as p:
+        # A container reaches the stack over plain HTTP at a non-local name, which browsers
+        # do not count as a secure origin, so they would ignore COOP (the server uses
+        # HTTPS). Treat it as secure, so the page is checked with its headers in force.
+        browser = p.chromium.launch(args=[f"--unsafely-treat-insecure-origin-as-secure={BASE}"])
+        for device, (width, height) in VIEWPORTS.items():
+            for theme in THEMES:
+                context = browser.new_context(
+                    viewport={"width": width, "height": height},
+                    color_scheme=theme,
+                    device_scale_factor=2 if device == "phone" else 1,
+                    is_mobile=device == "phone",
+                    has_touch=device == "phone",
+                    locale="tr-TR",
+                )
+                page = context.new_page()
+                errors: list[str] = []
+                page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                for name, path in PAGES.items():
+                    errors.clear()
+                    page.goto(BASE + path, wait_until="networkidle")
+                    page.wait_for_timeout(1500)  # charts measure themselves, map tiles settle
+                    scroll = page.evaluate("document.documentElement.scrollWidth")
+                    client = page.evaluate("document.documentElement.clientWidth")
+                    shot = OUT / f"{name}-{device}-{theme}.png"
+                    page.screenshot(path=str(shot), full_page=device == "phone")
+                    problems = []
+                    if scroll > client:
+                        problems.append(f"scrolls sideways ({scroll} px wide in {client})")
+                    problems += [f"console: {e[:160]}" for e in errors]
+                    status = "FAIL" if problems else "pass"
+                    print(f"{status}  {name:9} {device:7} {theme:5}  {'; '.join(problems)}")
+                    failures += [f"{name} {device} {theme}: {x}" for x in problems]
+                context.close()
+        browser.close()
+    print(f"\n{len(failures)} problem(s); screenshots in {OUT}/")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()
