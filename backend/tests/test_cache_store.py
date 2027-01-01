@@ -151,15 +151,58 @@ def test_waits_for_a_concurrent_computation_instead_of_repeating_it(cache, clock
     assert compute.calls == 0
 
 
-def test_gives_up_waiting_and_computes(cache, clock, redis) -> None:
+def test_gives_up_waiting_only_when_the_lock_would_have_expired(cache, clock, redis) -> None:
     key = cache._key(POLICY, "fp")
-    assert redis.lock(f"{key}:lock", timeout=10).acquire(blocking=False)
+    assert redis.lock(f"{key}:lock", timeout=60).acquire(blocking=False)
     compute = Computation()
+    started = clock.now
 
     result = cache.get_or_compute(POLICY, "fp", compute, Scheduled().append)
 
     assert result.status == "miss"
     assert compute.calls == 1
+    assert clock.now - started >= ResponseCache.LOCK_SECONDS
+
+
+def test_waits_for_a_computation_slower_than_two_seconds(clock, redis) -> None:
+    # Found in a third review: waiters gave up after 2 s and all ran the query themselves.
+    holder = ResponseCache(redis, clock=clock)
+    key = holder._key(POLICY, "fp")
+    assert redis.lock(f"{key}:lock", timeout=10).acquire(blocking=False)
+    finished_at = clock.now + 5  # the holder's query takes 5 s
+
+    def sleep(seconds: float) -> None:
+        clock.advance(seconds)
+        if clock.now >= finished_at and not redis.exists(key):
+            holder._write(key, POLICY, b'{"from": "the slow query"}')
+
+    compute = Computation()
+    waiting = ResponseCache(redis, clock=clock, sleep=sleep)
+    result = waiting.get_or_compute(POLICY, "fp", compute, Scheduled().append)
+
+    assert (result.status, result.body) == ("hit", b'{"from": "the slow query"}')
+    assert compute.calls == 0
+
+
+def test_a_waiter_takes_over_when_the_holder_fails(clock, redis) -> None:
+    holder = ResponseCache(redis, clock=clock)
+    key = holder._key(POLICY, "fp")
+    lock = redis.lock(f"{key}:lock", timeout=10)
+    assert lock.acquire(blocking=False)
+
+    def sleep(seconds: float) -> None:
+        clock.advance(seconds)
+        if lock.owned():
+            lock.release()  # the holder's query failed: no entry, lock released
+
+    compute = Computation()
+    started = clock.now
+    waiting = ResponseCache(redis, clock=clock, sleep=sleep)
+    result = waiting.get_or_compute(POLICY, "fp", compute, Scheduled().append)
+
+    assert result.status == "miss"
+    assert compute.calls == 1
+    assert clock.now - started < 1  # took over at once, did not wait out the lock
 
 
 def test_fails_open_when_redis_is_down(clock) -> None:
