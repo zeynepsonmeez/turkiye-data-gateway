@@ -18,6 +18,7 @@ cd "$(dirname "$0")/.."
 OUT=security/results
 rm -rf "$OUT" && mkdir -p "$OUT"/{zap,sqlmap} && chmod -R 777 "$OUT"
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.loadtest.yml)
+# shellcheck disable=SC2054  # HIGH,CRITICAL is one argument: Trivy's severity list
 TRIVY=(docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
        -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:latest image --quiet
        --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore --format json)
