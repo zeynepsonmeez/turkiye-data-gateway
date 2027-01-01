@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app.api.me import REVOKED_KEYS_SHOWN
 from app.auth.tokens import sha256
 from app.caching.http import get_response_cache
 from app.caching.store import ResponseCache
@@ -202,6 +203,23 @@ def test_key_count_is_capped(client) -> None:
 def test_key_names_are_validated(client, name) -> None:
     auth = signed_in(client)
     assert client.post("/v1/me/keys", json={"name": name}, headers=auth).status_code == 422
+
+
+def test_the_key_list_stays_bounded(client) -> None:
+    # Found in a second review: revoked keys piled up in an unpaginated list.
+    auth = signed_in(client)
+    for i in range(REVOKED_KEYS_SHOWN + 5):
+        key = create_key(client, auth, f"old-{i}")
+        assert client.delete(f"/v1/me/keys/{key['id']}", headers=auth).status_code == 204
+    active = [create_key(client, auth, f"now-{i}")["id"] for i in range(3)]
+
+    listed = client.get("/v1/me/keys", headers=auth).json()
+
+    assert len(listed) == 3 + REVOKED_KEYS_SHOWN
+    assert [k["id"] for k in listed[:3]] == active[::-1]  # active first, newest first
+    revoked = listed[3:]
+    assert all(k["revoked_at"] for k in revoked)
+    assert revoked[0]["name"] == f"old-{REVOKED_KEYS_SHOWN + 4}"  # most recently revoked
 
 
 def test_revoked_keys_stop_working(client) -> None:
