@@ -2,11 +2,12 @@
 
 For each page, at phone width (360 px) and desktop width (1280 px), in the light and the
 dark theme: no horizontal scrolling, no console errors (a CSP violation is one), and a
-screenshot in docs/screenshots/. Runs in the Playwright image against a running stack:
+screenshot in docs/screenshots/<language>/. Runs in the Playwright image against a running
+stack, in Turkish (the default) or English:
 
     docker run --rm --add-host=host.docker.internal:host-gateway \
         -v "$PWD:/work" -w /work mcr.microsoft.com/playwright/python:v1.66.0-noble \
-        python tools/ui_check.py http://host.docker.internal:8080
+        python tools/ui_check.py http://host.docker.internal:8080 [tr|en]
 
 Exits non-zero if any check fails.
 """
@@ -17,7 +18,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://localhost:8080"
-OUT = Path("docs/screenshots")
+LANG = sys.argv[2] if len(sys.argv) > 2 else "tr"
+# The app picks its language from the browser's (navigator.language).
+LOCALE = {"tr": "tr-TR", "en": "en-GB"}[LANG]
+OUT = Path("docs/screenshots") / LANG
 PAGES = {
     "overview": "/",
     "quakes": "/quakes",
@@ -46,7 +50,7 @@ def main() -> None:
                     device_scale_factor=2 if device == "phone" else 1,
                     is_mobile=device == "phone",
                     has_touch=device == "phone",
-                    locale="tr-TR",
+                    locale=LOCALE,
                 )
                 page = context.new_page()
                 errors: list[str] = []
