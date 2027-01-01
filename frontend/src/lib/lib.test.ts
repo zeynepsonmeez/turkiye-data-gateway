@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { detailOf } from "./api";
+import { isChunkLoadError } from "./errors";
 import { magnitudeBand, magnitudeRadius } from "./bands";
 import { formatDay, formatRate, formatRelative, formatSignedPercent, percentChange } from "./format";
 import { en, tr } from "./messages";
@@ -140,5 +141,20 @@ describe("detailOf", () => {
       detailOf({ detail: "the request is not valid", errors: [{ msg: "bad e-mail" }] }, "x"),
     ).toBe("bad e-mail");
     expect(detailOf(null, "fallback")).toBe("fallback");
+  });
+});
+
+describe("isChunkLoadError", () => {
+  it.each([
+    "Failed to fetch dynamically imported module: https://x/assets/Quakes-abc.js", // Chrome
+    "Importing a module script failed.", // Safari
+    "error loading dynamically imported module: https://x/assets/Air-def.js", // Firefox
+  ])("recognises %s", (message) => {
+    expect(isChunkLoadError(new TypeError(message))).toBe(true);
+  });
+
+  it("leaves other errors alone", () => {
+    expect(isChunkLoadError(new TypeError("Cannot read properties of undefined"))).toBe(false);
+    expect(isChunkLoadError("not an error")).toBe(false);
   });
 });

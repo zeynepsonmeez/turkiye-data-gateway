@@ -165,7 +165,7 @@ function AirSummary() {
                   </dd>
                 </dl>
               ) : (
-                <EmptyBlock />
+                <EmptyBlock>{t("air.noReading")}</EmptyBlock>
               )}
               <p className="faint">
                 {t("overview.air.reporting", { count: reporting.length, total: data.length })}

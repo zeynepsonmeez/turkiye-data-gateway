@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router";
 import type { Lang } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { usePreferences, type ThemeChoice } from "../lib/preferences";
+import { RouteErrorBoundary } from "./ErrorBoundary";
 
 const NAV: { to: string; key: MessageKey; end?: boolean }[] = [
   { to: "/", key: "nav.overview", end: true },
@@ -75,7 +76,9 @@ export function Layout() {
       </header>
 
       <main id="main" className="page" tabIndex={-1}>
-        <Outlet />
+        <RouteErrorBoundary>
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
 
       <footer className="site-footer">

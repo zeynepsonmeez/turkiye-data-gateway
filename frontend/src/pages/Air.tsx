@@ -75,7 +75,7 @@ export function Air() {
           <QueryView query={stations} rows={10}>
             {(data) =>
               data.length === 0 ? (
-                <EmptyBlock />
+                <EmptyBlock>{t("air.noStations")}</EmptyBlock>
               ) : (
                 <div className="table-scroll table-scroll--tall">
                   <table className="table table--interactive">
