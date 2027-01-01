@@ -10,7 +10,9 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:1.30-alpine
+# The unprivileged variant: master and workers run as nginx (uid 101), not root.
+FROM nginxinc/nginx-unprivileged:1.30-alpine
+USER root
 # Apply Alpine's published security updates on top of the base image;
 # openssl makes the self-signed fallback certificate (nginx/entrypoint/40-site.sh).
 RUN apk upgrade --no-cache && apk add --no-cache openssl
@@ -22,5 +24,9 @@ COPY --chmod=755 nginx/entrypoint/40-site.sh /docker-entrypoint.d/40-site.sh
 # HTTP only, no HSTS.
 RUN mkdir -p /etc/nginx/site /etc/nginx/runtime /var/www/acme \
     && cp /etc/nginx/sites/http.conf /etc/nginx/site/active.conf \
-    && : > /etc/nginx/runtime/hsts.conf
+    && : > /etc/nginx/runtime/hsts.conf \
+    && chown -R nginx:nginx /etc/nginx/site /etc/nginx/runtime
 COPY --from=web /web/dist /usr/share/nginx/html
+# The entrypoint rewrites site/ and runtime/ at start-up, so nginx owns those two; the
+# rest of the configuration stays root-owned, read-only to it.
+USER nginx

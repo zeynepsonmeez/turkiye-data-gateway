@@ -60,11 +60,11 @@ NET=$(docker network ls --format '{{.Name}}' | grep 'turkiye-data-gateway_intern
 ZAP=(docker run --rm --network "$NET" -v "$PWD/$OUT/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable)
 
 step "zap api scan"
-"${ZAP[@]}" zap-api-scan.py -t http://nginx/openapi.json -f openapi -I \
+"${ZAP[@]}" zap-api-scan.py -t http://nginx:8080/openapi.json -f openapi -I \
   -r api-scan.html -J api-scan.json > "$OUT/zap/api-scan.log" 2>&1 || true
 
 step "zap baseline scan"
-"${ZAP[@]}" zap-baseline.py -t http://nginx/ -j -I \
+"${ZAP[@]}" zap-baseline.py -t http://nginx:8080/ -j -I \
   -r baseline.html -J baseline.json > "$OUT/zap/baseline.log" 2>&1 || true
 
 step "sqlmap"
@@ -72,12 +72,12 @@ docker run --rm --network "$NET" -v "$PWD/$OUT/sqlmap:/out" python:3.13-slim sh 
   pip install -q sqlmap 2>/dev/null
   S="sqlmap --batch --level=3 --risk=2 --threads=4 --flush-session --disable-coloring --output-dir=/out"
   scan() { name=$1; shift; echo "### $name"; $S "$@" 2>&1 | grep -E "injectable|is vulnerable|all tested parameters" | sort -u; }
-  scan "POST /v1/auth/login (JSON)" -u http://nginx/v1/auth/login --ignore-code=401 \
+  scan "POST /v1/auth/login (JSON)" -u http://nginx:8080/v1/auth/login --ignore-code=401 \
        --data "{\"email\":\"nobody@example.com\",\"password\":\"x\"}" --headers "Content-Type: application/json"
-  scan "GET /v1/quakes" -u "http://nginx/v1/quakes?min_mag=3&source=afad&bbox=25,35,45,42&limit=5"
-  scan "GET /v1/quakes/near" -u "http://nginx/v1/quakes/near?lat=39&lon=35&radius_km=100"
-  scan "GET /v1/fx/rates" -u "http://nginx/v1/fx/rates?codes=USD&date=2026-12-31"
-  scan "GET /v1/air/stations/{id}/readings" -u "http://nginx/v1/air/stations/1*/readings"
+  scan "GET /v1/quakes" -u "http://nginx:8080/v1/quakes?min_mag=3&source=afad&bbox=25,35,45,42&limit=5"
+  scan "GET /v1/quakes/near" -u "http://nginx:8080/v1/quakes/near?lat=39&lon=35&radius_km=100"
+  scan "GET /v1/fx/rates" -u "http://nginx:8080/v1/fx/rates?codes=USD&date=2026-12-31"
+  scan "GET /v1/air/stations/{id}/readings" -u "http://nginx:8080/v1/air/stations/1*/readings"
 ' > "$OUT/sqlmap/summary.txt" 2>&1 || true
 
 step "restore the normal stack"

@@ -302,9 +302,16 @@ ok "API ready behind nginx"
 
 # --- 6. certificate -----------------------------------------------------------------
 
+# certbot writes the private key readable by root only; nginx runs as uid/gid 101. Give
+# that group read access to the certificate files, and nothing else. Run after every
+# issuance and renewal (certbot stores the deploy hook with the certificate).
+KEY_ACCESS="chgrp -R 101 /etc/letsencrypt/live /etc/letsencrypt/archive && chmod -R g+rX,o-rwx /etc/letsencrypt/live /etc/letsencrypt/archive"
+
 if [ "$TLS" = letsencrypt ]; then
     step "Let's Encrypt certificate"
     if docker compose run --rm --no-deps --entrypoint test certbot -f /etc/letsencrypt/live/gateway/fullchain.pem; then
+        # Also covers certificates issued before nginx stopped running as root.
+        docker compose run --rm --no-deps --entrypoint sh certbot -c "$KEY_ACCESS"
         ok "certificate already present; certbot renews it"
     else
         if [[ "$NAME" =~ ^[0-9.]+$ ]]; then
@@ -317,7 +324,7 @@ if [ "$TLS" = letsencrypt ]; then
         echo "  requesting a certificate for $NAME (this accepts the Let's Encrypt Subscriber Agreement)"
         if docker compose run --rm --no-deps --entrypoint certbot certbot certonly \
             --webroot -w /var/www/acme --cert-name gateway "${identifier[@]}" "${contact[@]}" \
-            --agree-tos --non-interactive --quiet; then
+            --deploy-hook "$KEY_ACCESS" --agree-tos --non-interactive --quiet; then
             docker compose restart nginx >/dev/null
             sleep 3
             ok "certificate issued; nginx switched to it"

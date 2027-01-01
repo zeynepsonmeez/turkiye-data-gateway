@@ -31,7 +31,7 @@ services:
   nginx:
     <<: *logging
     ports:
-      - "443:443"
+      - "443:8443"
     environment:
       TLS_MODE: ${TLS_MODE:-letsencrypt}
       SERVER_NAME: ${SERVER_NAME:?set SERVER_NAME in .env}

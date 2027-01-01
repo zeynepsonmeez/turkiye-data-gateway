@@ -48,8 +48,8 @@ scenario no-cache http://api:8000 false
 service_time no-cache http://api:8000 false
 scenario redis http://api:8000 true
 service_time redis http://api:8000 true
-scenario redis-nginx http://nginx true
-service_time redis-nginx http://nginx true
+scenario redis-nginx http://nginx:8080 true
+service_time redis-nginx http://nginx:8080 true
 
 "${COMPOSE[@]}" run --rm --entrypoint python \
   -e USERS="$USERS" -e DURATION="$DURATION" -e API_WORKERS="${API_WORKERS:-2}" \
