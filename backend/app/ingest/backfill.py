@@ -83,6 +83,8 @@ def main() -> None:
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # One line per request is noise here; failures are still logged by the adapter.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     result = backfill_tcmb(get_session_factory(), args.days, on_change=get_response_cache().bump)
     log.info(
         "tcmb backfill: %d bulletins, %d days without a bulletin, %d failed, %d rows changed",

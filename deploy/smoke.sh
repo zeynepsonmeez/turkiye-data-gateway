@@ -65,8 +65,8 @@ check "readiness (database and Redis)" /health/ready 200
 check "web app" / 200 "^content-security-policy: default-src 'self'" "^x-content-type-options: nosniff" "^x-frame-options: DENY"
 check "client routes fall back to the app" /quakes 200
 check "API reference" /docs 200
-check "data sources" /v1/meta/sources 200 "^content-type: application/json" "^etag:"
-check "earthquakes" "/v1/quakes?limit=1" 200 "^cache-control:"
+check "data sources (live status, not cached)" /v1/meta/sources 200 "^content-type: application/json"
+check "earthquakes (cached)" "/v1/quakes?limit=1" 200 "^etag:" "^cache-control: public"
 check "exchange rates" /v1/fx/rates 200
 check "air quality stations" /v1/air/stations 200
 check "unknown resource is a problem+json 404" /v1/quakes/999999999999 404 "^content-type: application/problem\+json"
