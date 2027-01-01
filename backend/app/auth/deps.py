@@ -9,6 +9,7 @@ Keys are accepted only in a header, never in the query string, where they would 
 access logs, browser history and Referer headers.
 """
 
+import ipaddress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -55,7 +56,24 @@ class Caller:
 def client_ip(request: Request) -> str:
     # nginx overwrites X-Forwarded-For with the real peer address and uvicorn reads it,
     # so this cannot be chosen by the client.
-    return request.client.host if request.client else "unknown"
+    return rate_limit_subject(request.client.host if request.client else "unknown")
+
+
+def rate_limit_subject(address: str) -> str:
+    """The unit an IP-based limit counts: one IPv4 address, or one IPv6 /64.
+
+    An IPv6 client is usually given a whole /64, so counting single addresses would let
+    it pick a new one for every request.
+    """
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 6 and ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    if ip.version == 6:
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    return str(ip)
 
 
 def _unauthorized(detail: str, scheme: str) -> HTTPException:

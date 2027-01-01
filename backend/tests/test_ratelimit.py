@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from redis.exceptions import ConnectionError as RedisConnectionError
 
+from app.auth.deps import rate_limit_subject
 from app.auth.ratelimit import Decision, Limit, RateLimiter, RateLimitHeadersMiddleware
 
 PER_MINUTE = Limit("test", 10, 60)
@@ -119,3 +120,18 @@ def test_refused_requests_do_not_count(limiter: RateLimiter, clock: Clock) -> No
     assert not all(d.allowed for d in decisions)  # still some overlap at the boundary
     clock.now += 60
     assert limiter.hit("ip:1", PER_MINUTE).allowed
+
+
+@pytest.mark.parametrize(
+    ("address", "subject"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2::1", "2001:db8:1:2::/64"),  # same /64, same subject
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),  # next /64, a different one
+        ("::ffff:203.0.113.7", "203.0.113.7"),  # IPv4 seen through an IPv6 socket
+        ("unknown", "unknown"),
+    ],
+)
+def test_ip_limits_count_ipv6_per_64(address, subject) -> None:
+    assert rate_limit_subject(address) == subject
