@@ -1,13 +1,22 @@
-# Versions are pinned (images to a release line, actions to a commit, tools and packages
-# exactly); Dependabot proposes the updates, so pinned does not mean left behind.
-# Python packages are pinned in backend/requirements*.lock and updated with backend/lock.sh;
-# pip-audit in CI flags any of them with a known vulnerability.
+# Versions are pinned (images to a tag and digest, actions to a commit, tools and
+# packages exactly); Dependabot proposes the updates, so pinned does not mean left
+# behind. It proposes only updates that cannot change behaviour on their own:
+#   - base images: a new digest of the same tag, i.e. security patches of the same
+#     release line (python 3.13, nginx 1.30 stable, PostgreSQL 17 + PostGIS 3.6, …)
+#   - npm packages and GitHub Actions: minor and patch releases
+# Major versions, and a move to another release line (a new PostgreSQL major needs a
+# data migration; an odd nginx minor is the mainline branch), are done by hand.
+# Python packages are pinned in backend/requirements*.lock and updated with
+# backend/lock.sh; pip-audit in CI flags any of them with a known vulnerability.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directories:
       - /backend
@@ -18,10 +27,16 @@ updates:
       - /tools
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       # One pull request for all minor and patch updates, instead of one per package.
       minor-and-patch:
