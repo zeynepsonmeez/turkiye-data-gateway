@@ -4,9 +4,9 @@
 
 FROM node:24-alpine AS web
 WORKDIR /web
-COPY frontend/package.json frontend/package-lock.json ./
-# Install scripts stay disabled (npm's default); nothing in this tree needs them.
-RUN npm ci --no-audit --no-fund
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
+# No install scripts (frontend/.npmrc); the flag repeats it in case the file is missing.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
