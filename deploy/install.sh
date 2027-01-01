@@ -243,6 +243,13 @@ EOF
 else
     ok "keeping the existing .env and its passwords"
 fi
+# The restricted role the API and the workers connect as (backend/app/db_roles.py);
+# added to an older .env on update.
+if [ -z "$(env_get APP_DB_PASSWORD)" ]; then
+    env_set APP_DB_USER gateway_app
+    env_set APP_DB_PASSWORD "$(secret)"
+    ok "generated a password for the application's database role"
+fi
 chmod 600 .env
 
 # One API process per core, as long as memory allows about 400 MB for each (the

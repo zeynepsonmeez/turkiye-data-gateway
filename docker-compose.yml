@@ -4,7 +4,7 @@
 x-backend: &backend
   build: ./backend
   env_file: .env
-  environment:
+  environment: &backend-environment
     # Same password as the main instance; a separate one would only be one more secret.
     CACHE_REDIS_URL: redis://:${REDIS_PASSWORD}@redis-cache:6379/0
   depends_on:
@@ -63,13 +63,19 @@ services:
     networks: [internal]
     restart: unless-stopped
 
+  # Runs as the owner (DATABASE_URL from .env): creates the schema, then the restricted
+  # role the other services use (app/db_roles.py).
   migrate:
     <<: *backend
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && python -m app.db_roles"]
     restart: "no"
 
   api:
     <<: *backend
+    environment: &app-environment
+      <<: *backend-environment
+      # Rows only: no DDL, no superuser (app/db_roles.py).
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-gateway_app}:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB}
     depends_on: &after-migrate
       migrate:
         condition: service_completed_successfully
@@ -87,11 +93,13 @@ services:
 
   worker:
     <<: *backend
+    environment: *app-environment
     depends_on: *after-migrate
     command: ["celery", "-A", "app.worker", "worker", "--loglevel=info", "--concurrency=2"]
 
   beat:
     <<: *backend
+    environment: *app-environment
     depends_on: *after-migrate
     command: ["celery", "-A", "app.worker", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
 
