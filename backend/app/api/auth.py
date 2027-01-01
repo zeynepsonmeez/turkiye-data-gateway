@@ -1,10 +1,11 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import case, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
+from starlette.background import BackgroundTask
 
 from app.auth.deps import (
     CurrentUser,
@@ -23,7 +24,7 @@ from app.auth.passwords import (
 from app.auth.tokens import new_session_token, sha256
 from app.config import get_settings
 from app.models import User, UserSession
-from app.problems import CONFLICT, UNAUTHORIZED
+from app.problems import CONFLICT, UNAUTHORIZED, problem
 from app.schemas import Credentials, SessionOut, UserOut
 
 router = APIRouter(prefix="/v1/auth", tags=["accounts"])
@@ -68,7 +69,7 @@ def register(body: Credentials, sessions: Sessions):
     responses=UNAUTHORIZED,
     dependencies=[Depends(enforce_auth_rate_limit), Depends(no_store)],
 )
-def login(body: Credentials, sessions: Sessions):
+def login(request: Request, body: Credentials, sessions: Sessions):
     """Exchange e-mail and password for a bearer session token.
 
     Unknown e-mail and wrong password give the same error in the same time. After
@@ -86,9 +87,12 @@ def login(body: Credentials, sessions: Sessions):
             # Same message: a lock must not confirm that the password was right.
             raise HTTPException(status_code=401, detail=INVALID_LOGIN)
         if not valid:
-            record_failure(session, user.id, now)
-            session.commit()
-            raise HTTPException(status_code=401, detail=INVALID_LOGIN)
+            # Counted after the answer has gone out: the write takes a few milliseconds
+            # that an unknown e-mail does not, and the difference was measurable
+            # (security/scenarios.sh, timing). The answer itself is the same 401.
+            refused = problem(request, 401, INVALID_LOGIN)
+            refused.background = BackgroundTask(count_failure, sessions, user.id, now)
+            return refused
 
         # Parallel failures may have locked the account while this password was being
         # verified. Re-read the lock under a row lock: a request that passed the check
@@ -110,6 +114,12 @@ def login(body: Credentials, sessions: Sessions):
         session.add(UserSession(user_id=user.id, token_hash=sha256(token), expires_at=expires_at))
         session.commit()
     return SessionOut(access_token=token, expires_at=expires_at)
+
+
+def count_failure(sessions: sessionmaker[Session], user_id: int, now: datetime) -> None:
+    with sessions() as session:
+        record_failure(session, user_id, now)
+        session.commit()
 
 
 def record_failure(session: Session, user_id: int, now: datetime) -> None:
