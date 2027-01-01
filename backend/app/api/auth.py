@@ -89,6 +89,15 @@ def login(body: Credentials, sessions: Sessions):
             session.commit()
             raise HTTPException(status_code=401, detail=INVALID_LOGIN)
 
+        # Parallel failures may have locked the account while this password was being
+        # verified. Re-read the lock under a row lock: a request that passed the check
+        # above must not clear a lock set after it, or parallel guesses would get past
+        # the limit.
+        locked_until = session.execute(
+            select(User.locked_until).where(User.id == user.id).with_for_update()
+        ).scalar_one()
+        if locked_until and locked_until > datetime.now(UTC):
+            raise HTTPException(status_code=401, detail=INVALID_LOGIN)
         session.execute(
             update(User).where(User.id == user.id).values(failed_logins=0, locked_until=None)
         )
