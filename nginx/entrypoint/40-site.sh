@@ -8,7 +8,8 @@
 #                Until certbot has issued it, a self-signed one stands in, so nginx can
 #                start and answer the challenge that issues the real one.
 #   selfsigned   HTTPS with a self-signed certificate (no domain, no Let's Encrypt)
-# SERVER_NAME    the domain or IP address the self-signed certificate is made for
+# SERVER_NAME    the domain or IP address this server answers for (and the self-signed
+#                certificate is made for). Other Host headers get no answer. Unset: any.
 set -eu
 
 MODE="${TLS_MODE:-off}"
@@ -18,6 +19,19 @@ FALLBACK=/etc/nginx/tls-selfsigned
 HSTS='add_header Strict-Transport-Security "max-age=31536000" always;'
 
 log() { echo "40-site.sh: $*" >&2; }
+
+# Hosts served: SERVER_NAME, plus the names used on the server itself and between
+# containers (health checks, scanners).
+if [ -n "${SERVER_NAME:-}" ]; then
+    case "$SERVER_NAME" in
+        *[!A-Za-z0-9.:-]*) log "SERVER_NAME '$SERVER_NAME' is not a host name or address"; exit 1 ;;
+    esac
+    printf 'default 1;\n%s 0;\nlocalhost 0;\n127.0.0.1 0;\nnginx 0;\n' "$SERVER_NAME" \
+        > /etc/nginx/runtime/hosts.map
+    log "answering for $SERVER_NAME only"
+else
+    echo "default 0;" > /etc/nginx/runtime/hosts.map
+fi
 
 self_signed() {
     [ -f "$FALLBACK/fullchain.pem" ] && return

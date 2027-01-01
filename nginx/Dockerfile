@@ -25,6 +25,7 @@ COPY --chmod=755 nginx/entrypoint/40-site.sh /docker-entrypoint.d/40-site.sh
 RUN mkdir -p /etc/nginx/site /etc/nginx/runtime /var/www/acme \
     && cp /etc/nginx/sites/http.conf /etc/nginx/site/active.conf \
     && : > /etc/nginx/runtime/hsts.conf \
+    && echo "default 0;" > /etc/nginx/runtime/hosts.map \
     && chown -R nginx:nginx /etc/nginx/site /etc/nginx/runtime
 COPY --from=web /web/dist /usr/share/nginx/html
 # The entrypoint rewrites site/ and runtime/ at start-up, so nginx owns those two; the
