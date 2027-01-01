@@ -72,14 +72,24 @@ jobs:
       - uses: actions/checkout@v5
       - run: cp .env.example .env
       - run: docker compose build
-      - run: docker run --rm --add-host api:127.0.0.1 turkiye-data-gateway-nginx nginx -t
+      - name: nginx configuration, HTTP only
+        run: docker run --rm --add-host api:127.0.0.1 turkiye-data-gateway-nginx nginx -t
+      - name: nginx configuration, HTTPS
+        run: >
+          docker run --rm --add-host api:127.0.0.1 -e TLS_MODE=selfsigned -e SERVER_NAME=ci.test
+          turkiye-data-gateway-nginx nginx -t
+      - name: Production compose file
+        run: SERVER_NAME=ci.test docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
       - name: Scan images (Trivy)
         run: |
           for image in api nginx db redis; do
             skip=""
             # gosu only drops privileges at start-up; see docs/SECURITY.md.
             [ "$image" = db ] && skip="--skip-files /usr/local/bin/gosu"
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock               -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:latest image               --quiet --exit-code 1 --severity CRITICAL --ignore-unfixed               --ignorefile /.trivyignore $skip "turkiye-data-gateway-$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:latest image \
+              --quiet --exit-code 1 --severity CRITICAL --ignore-unfixed \
+              --ignorefile /.trivyignore $skip "turkiye-data-gateway-$image"
           done
 
   # Fast static checks on every push: leaked secrets anywhere in the history, insecure
@@ -92,6 +102,10 @@ jobs:
           fetch-depth: 0  # Gitleaks scans the whole history, not just this commit
       - name: Secrets in the git history (Gitleaks)
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest git /repo --no-banner --redact
+      - name: Shell scripts (ShellCheck)
+        run: >
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0 -x
+          deploy/*.sh nginx/entrypoint/*.sh security/run.sh loadtest/run.sh
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
