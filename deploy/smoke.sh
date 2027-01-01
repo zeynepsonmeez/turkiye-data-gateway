@@ -73,6 +73,19 @@ check "unknown resource is a problem+json 404" /v1/quakes/999999999999 404 "^con
 check "account needs a session" /v1/me 401 "^content-type: application/problem\+json"
 check "no server version" / 200 "^server: nginx\s*$"
 
+# On the server itself: ingestion runs in the worker and the scheduler. If either is down,
+# every page still answers, but the data silently goes stale.
+if [ $# -eq 0 ] && command -v docker >/dev/null; then
+    running=$(cd "$ROOT" && docker compose ps --status running --services 2>/dev/null || true)
+    for service in worker beat; do
+        if grep -qx "$service" <<< "$running"; then
+            pass "$service is running (ingestion)"
+        else
+            flunk "$service is not running, so the data goes stale: docker compose up -d $service"
+        fi
+    done
+fi
+
 if [ -n "$(env_get SERVER_NAME)" ] || [ $# -ge 1 ]; then
     if "${CURL[@]}" -o /dev/null -H "Host: unknown.invalid" "$URL/" 2>/dev/null; then
         flunk "a request for an unknown host is answered"
