@@ -4,7 +4,7 @@ import re
 
 from fastapi.testclient import TestClient
 
-from app.docs import INIT_SCRIPT, SCRIPT_SRI, STYLE_SRI
+from app.docs import INIT_SCRIPT, SCRIPT_SRI, SCRIPT_URL, STYLE_SRI, STYLE_URL
 from app.main import app
 
 client = TestClient(app)
@@ -27,6 +27,18 @@ def test_docs_csp_allows_only_the_page_s_own_inline_script() -> None:
     assert "unsafe-inline" not in csp
     assert "unsafe-eval" not in csp
     assert "frame-ancestors 'none'" in csp
+
+
+def test_docs_csp_allows_the_two_files_not_the_whole_cdn() -> None:
+    # Found in a second review: script-src allowed every file on cdn.jsdelivr.net.
+    directives = dict(
+        d.strip().split(" ", 1)
+        for d in client.get("/docs").headers["content-security-policy"].split(";")
+    )
+    assert directives["script-src"].split()[0] == SCRIPT_URL
+    assert directives["style-src"] == STYLE_URL
+    for directive in directives.values():
+        assert not re.search(r"https://cdn\.jsdelivr\.net/?(\s|$)", directive)
 
 
 def test_the_inline_script_on_the_page_is_the_hashed_one() -> None:
