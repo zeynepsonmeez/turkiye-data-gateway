@@ -22,7 +22,7 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 - **Security and reliability reviewed in three rounds:** 29 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
 - **Least privilege throughout.** Non-root containers, a database role that can change rows but not the schema, quotas per account, and nginx that answers only its own host name.
 - **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04 ([DEPLOY.md](docs/DEPLOY.md)).
-- **318 backend and 39 frontend tests**, and CI that scans every deployed image and fails on a critical vulnerability.
+- **328 backend and 43 frontend tests**, and CI that scans every deployed image and fails on a critical vulnerability.
 
 ## Contents
 

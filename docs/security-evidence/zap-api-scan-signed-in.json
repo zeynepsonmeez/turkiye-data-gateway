@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.1",
-	"@generated": "Fri, 1 Jan 2027 02:55:14",
-	"created": "2027-01-01T02:55:14.493808878Z",
+	"@generated": "Fri, 1 Jan 2027 18:31:10",
+	"created": "2027-01-01T18:31:10.764181517Z",
 	"insights":[
 		{
 			"level": "Medium",
@@ -129,7 +129,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3319",
+							"id": "3317",
 							"uri": "http://nginx:8080/",
 							"nodeName": "http:\/\/nginx:8080\/",
 							"method": "GET",
@@ -140,8 +140,8 @@
 						},
 						{
 							"id": "12",
-							"uri": "http://nginx:8080/4887322143344794963",
-							"nodeName": "http:\/\/nginx:8080\/4887322143344794963",
+							"uri": "http://nginx:8080/3981496752123727105",
+							"nodeName": "http:\/\/nginx:8080\/3981496752123727105",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -150,8 +150,8 @@
 						},
 						{
 							"id": "13",
-							"uri": "http://nginx:8080/7313688794700429995",
-							"nodeName": "http:\/\/nginx:8080\/7313688794700429995",
+							"uri": "http://nginx:8080/8105046665159144112",
+							"nodeName": "http:\/\/nginx:8080\/8105046665159144112",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -179,7 +179,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "36",
+							"id": "38",
 							"uri": "http://nginx:8080/v1/auth",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth",
 							"method": "GET",
@@ -199,7 +199,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2466",
+							"id": "2465",
 							"uri": "http://nginx:8080/latest/meta-data/",
 							"nodeName": "http:\/\/nginx:8080\/latest\/meta-data\/ ()({email,password})",
 							"method": "POST",
@@ -209,7 +209,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2500",
+							"id": "2504",
 							"uri": "http://nginx:8080/metadata/instance",
 							"nodeName": "http:\/\/nginx:8080\/metadata\/instance ()({email,password})",
 							"method": "POST",
@@ -219,7 +219,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2505",
+							"id": "2507",
 							"uri": "http://nginx:8080/metadata/v1",
 							"nodeName": "http:\/\/nginx:8080\/metadata\/v1 ()({email,password})",
 							"method": "POST",
@@ -229,7 +229,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2479",
+							"id": "2481",
 							"uri": "http://nginx:8080/opc/v1/instance/",
 							"nodeName": "http:\/\/nginx:8080\/opc\/v1\/instance\/ ()({email,password})",
 							"method": "POST",
@@ -249,7 +249,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2510",
+							"id": "2511",
 							"uri": "http://nginx:8080/openstack/latest/meta_data.json",
 							"nodeName": "http:\/\/nginx:8080\/openstack\/latest\/meta_data.json ()({email,password})",
 							"method": "POST",
@@ -289,7 +289,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3321",
+							"id": "3319",
 							"uri": "http://nginx:8080/health/",
 							"nodeName": "http:\/\/nginx:8080\/health\/",
 							"method": "GET",
@@ -300,8 +300,8 @@
 						},
 						{
 							"id": "14",
-							"uri": "http://nginx:8080/health/3776457641866664237",
-							"nodeName": "http:\/\/nginx:8080\/health\/3776457641866664237",
+							"uri": "http://nginx:8080/health/7350682029407634855",
+							"nodeName": "http:\/\/nginx:8080\/health\/7350682029407634855",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -309,7 +309,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3323",
+							"id": "3322",
 							"uri": "http://nginx:8080/v1/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/",
 							"method": "GET",
@@ -320,8 +320,8 @@
 						},
 						{
 							"id": "15",
-							"uri": "http://nginx:8080/v1/2840433180889692399",
-							"nodeName": "http:\/\/nginx:8080\/v1\/2840433180889692399",
+							"uri": "http://nginx:8080/v1/5956358733899097695",
+							"nodeName": "http:\/\/nginx:8080\/v1\/5956358733899097695",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -329,7 +329,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "31",
+							"id": "29",
 							"uri": "http://nginx:8080/v1/air",
 							"nodeName": "http:\/\/nginx:8080\/v1\/air",
 							"method": "GET",
@@ -339,7 +339,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3324",
+							"id": "3323",
 							"uri": "http://nginx:8080/v1/air/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/air\/",
 							"method": "GET",
@@ -350,8 +350,8 @@
 						},
 						{
 							"id": "16",
-							"uri": "http://nginx:8080/v1/air/8948376357113468420",
-							"nodeName": "http:\/\/nginx:8080\/v1\/air\/8948376357113468420",
+							"uri": "http://nginx:8080/v1/air/4205284164734985115",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/4205284164734985115",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -369,7 +369,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "34",
+							"id": "33",
 							"uri": "http://nginx:8080/v1/air/stations/10",
 							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10",
 							"method": "GET",
@@ -379,7 +379,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3327",
+							"id": "3325",
 							"uri": "http://nginx:8080/v1/air/stations/10/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/",
 							"method": "GET",
@@ -390,8 +390,8 @@
 						},
 						{
 							"id": "18",
-							"uri": "http://nginx:8080/v1/air/stations/10/4740866351811814250",
-							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/4740866351811814250",
+							"uri": "http://nginx:8080/v1/air/stations/10/528849125065814077",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/528849125065814077",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -410,8 +410,8 @@
 						},
 						{
 							"id": "17",
-							"uri": "http://nginx:8080/v1/air/stations/836035610411494994",
-							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/836035610411494994",
+							"uri": "http://nginx:8080/v1/air/stations/4545433550420792216",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/4545433550420792216",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -429,7 +429,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3329",
+							"id": "3328",
 							"uri": "http://nginx:8080/v1/auth/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/",
 							"method": "GET",
@@ -440,8 +440,8 @@
 						},
 						{
 							"id": "19",
-							"uri": "http://nginx:8080/v1/auth/4829734522212404478",
-							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/4829734522212404478",
+							"uri": "http://nginx:8080/v1/auth/1725846676998844949",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/1725846676998844949",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -449,7 +449,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3747",
+							"id": "3746",
 							"uri": "http://nginx:8080/v1/auth/actuator/health",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/actuator\/health",
 							"method": "GET",
@@ -459,7 +459,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "43",
+							"id": "42",
 							"uri": "http://nginx:8080/v1/fx",
 							"nodeName": "http:\/\/nginx:8080\/v1\/fx",
 							"method": "GET",
@@ -469,7 +469,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3331",
+							"id": "3329",
 							"uri": "http://nginx:8080/v1/fx/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/",
 							"method": "GET",
@@ -480,8 +480,8 @@
 						},
 						{
 							"id": "20",
-							"uri": "http://nginx:8080/v1/fx/1754962098016648342",
-							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/1754962098016648342",
+							"uri": "http://nginx:8080/v1/fx/7274021696590873618",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/7274021696590873618",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -489,7 +489,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "48",
+							"id": "45",
 							"uri": "http://nginx:8080/v1/fx/code",
 							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code",
 							"method": "GET",
@@ -499,7 +499,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3332",
+							"id": "3331",
 							"uri": "http://nginx:8080/v1/fx/code/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/",
 							"method": "GET",
@@ -510,8 +510,8 @@
 						},
 						{
 							"id": "21",
-							"uri": "http://nginx:8080/v1/fx/code/2569220943651349801",
-							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/2569220943651349801",
+							"uri": "http://nginx:8080/v1/fx/code/184483596536189316",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/184483596536189316",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -540,8 +540,8 @@
 						},
 						{
 							"id": "22",
-							"uri": "http://nginx:8080/v1/me/3502804963276527664",
-							"nodeName": "http:\/\/nginx:8080\/v1\/me\/3502804963276527664",
+							"uri": "http://nginx:8080/v1/me/8556658376649513671",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/8556658376649513671",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -550,8 +550,8 @@
 						},
 						{
 							"id": "23",
-							"uri": "http://nginx:8080/v1/me/keys/8554875495346234246",
-							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys\/8554875495346234246",
+							"uri": "http://nginx:8080/v1/me/keys/5255441118892584874",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys\/5255441118892584874",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -559,7 +559,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "53",
+							"id": "50",
 							"uri": "http://nginx:8080/v1/meta",
 							"nodeName": "http:\/\/nginx:8080\/v1\/meta",
 							"method": "GET",
@@ -569,7 +569,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3334",
+							"id": "3333",
 							"uri": "http://nginx:8080/v1/meta/",
 							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/",
 							"method": "GET",
@@ -580,8 +580,8 @@
 						},
 						{
 							"id": "24",
-							"uri": "http://nginx:8080/v1/meta/757418175647171941",
-							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/757418175647171941",
+							"uri": "http://nginx:8080/v1/meta/2066235170316211009",
+							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/2066235170316211009",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -599,7 +599,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "63",
+							"id": "60",
 							"uri": "http://nginx:8080/v1/quakes",
 							"nodeName": "http:\/\/nginx:8080\/v1\/quakes",
 							"method": "GET",
@@ -630,8 +630,8 @@
 						},
 						{
 							"id": "25",
-							"uri": "http://nginx:8080/v1/quakes/7716511900468789027",
-							"nodeName": "http:\/\/nginx:8080\/v1\/quakes\/7716511900468789027",
+							"uri": "http://nginx:8080/v1/quakes/8103505463707688221",
+							"nodeName": "http:\/\/nginx:8080\/v1\/quakes\/8103505463707688221",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -649,7 +649,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2470",
+							"id": "2471",
 							"uri": "http://nginx:8080/computeMetadata/v1/",
 							"nodeName": "http:\/\/nginx:8080\/computeMetadata\/v1\/ ()({email,password})",
 							"method": "POST",
@@ -659,7 +659,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2465",
+							"id": "2464",
 							"uri": "http://nginx:8080/latest/meta-data/",
 							"nodeName": "http:\/\/nginx:8080\/latest\/meta-data\/ ()({email,password})",
 							"method": "POST",
@@ -669,7 +669,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2499",
+							"id": "2503",
 							"uri": "http://nginx:8080/metadata/instance",
 							"nodeName": "http:\/\/nginx:8080\/metadata\/instance ()({email,password})",
 							"method": "POST",
@@ -679,7 +679,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2504",
+							"id": "2506",
 							"uri": "http://nginx:8080/metadata/v1",
 							"nodeName": "http:\/\/nginx:8080\/metadata\/v1 ()({email,password})",
 							"method": "POST",
@@ -689,7 +689,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2478",
+							"id": "2480",
 							"uri": "http://nginx:8080/opc/v1/instance/",
 							"nodeName": "http:\/\/nginx:8080\/opc\/v1\/instance\/ ()({email,password})",
 							"method": "POST",
@@ -709,7 +709,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2509",
+							"id": "2510",
 							"uri": "http://nginx:8080/openstack/latest/meta_data.json",
 							"nodeName": "http:\/\/nginx:8080\/openstack\/latest\/meta_data.json ()({email,password})",
 							"method": "POST",
@@ -729,7 +729,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "29",
+							"id": "30",
 							"uri": "http://nginx:8080/v1/auth/login",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/login ()({email,password})",
 							"method": "POST",
@@ -739,7 +739,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "129",
+							"id": "147",
 							"uri": "http://nginx:8080/v1/auth/register",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/register ()({email,password})",
 							"method": "POST",
@@ -759,7 +759,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "3716",
+							"id": "3715",
 							"uri": "http://nginx:8080/v1/me/keys",
 							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys ()({name})",
 							"method": "POST",
@@ -799,7 +799,7 @@
 					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "125",
+							"id": "210",
 							"uri": "http://nginx:8080/v1/auth/login",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/login ()({email,password})",
 							"method": "POST",
@@ -829,17 +829,7 @@
 					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
 					"instances":[ 
 						{
-							"id": "127",
-							"uri": "http://nginx:8080/health/live",
-							"nodeName": "http:\/\/nginx:8080\/health\/live",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "authorization:",
-							"otherinfo": ""
-						},
-						{
-							"id": "239",
+							"id": "209",
 							"uri": "http://nginx:8080/health/ready",
 							"nodeName": "http:\/\/nginx:8080\/health\/ready",
 							"method": "GET",
@@ -849,9 +839,9 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "230",
-							"uri": "http://nginx:8080/v1/fx/code/history?since=&until=",
-							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/history (since,until)",
+							"id": "211",
+							"uri": "http://nginx:8080/v1/air/stations",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -859,23 +849,33 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "235",
-							"uri": "http://nginx:8080/v1/meta/sources",
-							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/sources",
-							"method": "GET",
-							"param": "",
-							"attack": "",
-							"evidence": "authorization:",
-							"otherinfo": ""
-						},
-						{
-							"id": "233",
+							"id": "335",
 							"uri": "http://nginx:8080/v1/auth/login",
 							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/login ()({email,password})",
 							"method": "POST",
 							"param": "",
 							"attack": "",
 							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "338",
+							"uri": "http://nginx:8080/v1/auth/register",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/register ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "332",
+							"uri": "http://nginx:8080/v1/me/keys",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys ()({name})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
 							"otherinfo": ""
 						}
 					],
@@ -886,7 +886,7 @@
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
 					"cweid": "524",
 					"wascid": "13",
-					"sourceid": "28"
+					"sourceid": "30"
 				}
 			]
 		}

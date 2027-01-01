@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.1",
-	"@generated": "Fri, 1 Jan 2027 02:56:51",
-	"created": "2027-01-01T02:56:51.932663216Z",
+	"@generated": "Fri, 1 Jan 2027 18:32:44",
+	"created": "2027-01-01T18:32:44.883957923Z",
 	"insights":[
 		{
 			"level": "Low",
@@ -10,7 +10,7 @@
 			"site": "",
 			"key": "insight.log.warn",
 			"description": "ZAP warnings logged - see the zap.log file for details",
-			"statistic": "12"
+			"statistic": "9"
 		},
 		{
 			"level": "Info",
@@ -26,7 +26,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.ctype.application/javascript",
 			"description": "Percentage of endpoints with content type application/javascript",
-			"statistic": "19"
+			"statistic": "10"
 		},
 		{
 			"level": "Info",
@@ -34,7 +34,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.ctype.application/json",
 			"description": "Percentage of endpoints with content type application/json",
-			"statistic": "42"
+			"statistic": "68"
 		},
 		{
 			"level": "Info",
@@ -42,7 +42,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.ctype.application/problem+json",
 			"description": "Percentage of endpoints with content type application/problem+json",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -50,7 +50,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.ctype.image/svg+xml",
 			"description": "Percentage of endpoints with content type image/svg+xml",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -58,7 +58,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.ctype.text/css",
 			"description": "Percentage of endpoints with content type text/css",
-			"statistic": "7"
+			"statistic": "4"
 		},
 		{
 			"level": "Info",
@@ -66,7 +66,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.ctype.text/html",
 			"description": "Percentage of endpoints with content type text/html",
-			"statistic": "23"
+			"statistic": "14"
 		},
 		{
 			"level": "Info",
@@ -74,7 +74,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.method.GET",
 			"description": "Percentage of endpoints with method GET",
-			"statistic": "96"
+			"statistic": "98"
 		},
 		{
 			"level": "Info",
@@ -82,7 +82,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.method.POST",
 			"description": "Percentage of endpoints with method POST",
-			"statistic": "3"
+			"statistic": "2"
 		},
 		{
 			"level": "Info",
@@ -90,7 +90,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "26"
+			"statistic": "50"
 		},
 		{
 			"level": "Info",
@@ -98,7 +98,7 @@
 			"site": "http://nginx:8080",
 			"key": "insight.response.slow",
 			"description": "Percentage of slow responses",
-			"statistic": "5"
+			"statistic": "6"
 		},
 		{
 			"level": "Info",
@@ -138,7 +138,7 @@
 			"site": "https://tiles.openfreemap.org",
 			"key": "insight.endpoint.ctype.application/json",
 			"description": "Percentage of endpoints with content type application/json",
-			"statistic": "9"
+			"statistic": "14"
 		},
 		{
 			"level": "Info",
@@ -146,7 +146,7 @@
 			"site": "https://tiles.openfreemap.org",
 			"key": "insight.endpoint.ctype.application/vnd.mapbox-vector-tile",
 			"description": "Percentage of endpoints with content type application/vnd.mapbox-vector-tile",
-			"statistic": "59"
+			"statistic": "51"
 		},
 		{
 			"level": "Info",
@@ -154,7 +154,7 @@
 			"site": "https://tiles.openfreemap.org",
 			"key": "insight.endpoint.ctype.application/x-protobuf",
 			"description": "Percentage of endpoints with content type application/x-protobuf",
-			"statistic": "28"
+			"statistic": "29"
 		},
 		{
 			"level": "Info",
@@ -178,7 +178,7 @@
 			"site": "https://tiles.openfreemap.org",
 			"key": "insight.endpoint.total",
 			"description": "Count of total endpoints",
-			"statistic": "32"
+			"statistic": "27"
 		}
 	],
 	"site":[ 
@@ -225,7 +225,17 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "11",
+							"id": "67",
+							"uri": "http://nginx:8080/fx",
+							"nodeName": "http:\/\/nginx:8080\/fx",
+							"method": "GET",
+							"param": "Cross-Origin-Embedder-Policy",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
 							"uri": "http://nginx:8080/robots.txt",
 							"nodeName": "http:\/\/nginx:8080\/robots.txt",
 							"method": "GET",
@@ -235,7 +245,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "14",
+							"id": "12",
 							"uri": "http://nginx:8080/sitemap.xml",
 							"nodeName": "http:\/\/nginx:8080\/sitemap.xml",
 							"method": "GET",
@@ -245,7 +255,7 @@
 							"otherinfo": ""
 						}
 					],
-					"count": "3",
+					"count": "4",
 					"systemic": false,
 					"solution": "<p>Ensure that the application/web server sets the Cross-Origin-Embedder-Policy header appropriately, and that it sets the Cross-Origin-Embedder-Policy header to 'require-corp' for documents.</p><p>If possible, ensure that the end user uses a standards-compliant and modern web browser that supports the Cross-Origin-Embedder-Policy header (https://caniuse.com/mdn-http_headers_cross-origin-embedder-policy).</p>",
 					"otherinfo": "",
@@ -265,7 +275,7 @@
 					"desc": "<p>A timestamp was disclosed by the application/web server. - Unix</p>",
 					"instances":[ 
 						{
-							"id": "44",
+							"id": "39",
 							"uri": "http://nginx:8080/assets/maplibre-BVcfYF4G.js",
 							"nodeName": "http:\/\/nginx:8080\/assets\/maplibre-BVcfYF4G.js",
 							"method": "GET",
@@ -282,7 +292,7 @@
 					"reference": "<p>https://cwe.mitre.org/data/definitions/200.html</p>",
 					"cweid": "497",
 					"wascid": "13",
-					"sourceid": "77"
+					"sourceid": "68"
 				},
 				{
 					"pluginid": "10111",
@@ -312,7 +322,7 @@
 					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
 					"cweid": "-1",
 					"wascid": "-1",
-					"sourceid": "311"
+					"sourceid": "274"
 				},
 				{
 					"pluginid": "10109",
@@ -331,31 +341,41 @@
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-BMXpd0B0.js\"></script>",
+							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-k0uW7eJP.js\"></script>",
 							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
 						},
 						{
-							"id": "4",
+							"id": "66",
+							"uri": "http://nginx:8080/fx",
+							"nodeName": "http:\/\/nginx:8080\/fx",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-k0uW7eJP.js\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "3",
 							"uri": "http://nginx:8080/robots.txt",
 							"nodeName": "http:\/\/nginx:8080\/robots.txt",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-BMXpd0B0.js\"></script>",
+							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-k0uW7eJP.js\"></script>",
 							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
 						},
 						{
-							"id": "3",
+							"id": "4",
 							"uri": "http://nginx:8080/sitemap.xml",
 							"nodeName": "http:\/\/nginx:8080\/sitemap.xml",
 							"method": "GET",
 							"param": "",
 							"attack": "",
-							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-BMXpd0B0.js\"></script>",
+							"evidence": "<script type=\"module\" crossorigin src=\"/assets/index-k0uW7eJP.js\"></script>",
 							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
 						}
 					],
-					"count": "3",
+					"count": "4",
 					"systemic": false,
 					"solution": "<p>This is an informational alert and so no changes are required.</p>",
 					"otherinfo": "<p>No links have been found while there are scripts, which is an indication that this is a modern web application.</p>",
@@ -375,7 +395,7 @@
 					"desc": "<p>The content was retrieved from a shared cache. If the response data is sensitive, personal or user-specific, this may result in sensitive information being leaked. In some cases, this may even result in a user gaining complete control of the session of another user, depending on the configuration of the caching components in use in their environment. This is primarily an issue where caching servers such as \"proxy\" caches are configured on the local network. This configuration is typically found in corporate or educational environments, for instance.</p>",
 					"instances":[ 
 						{
-							"id": "28",
+							"id": "26",
 							"uri": "http://nginx:8080/v1/air/stations",
 							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations",
 							"method": "GET",
@@ -395,7 +415,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "26",
+							"id": "25",
 							"uri": "http://nginx:8080/v1/fx/rates?date=2026-12-30",
 							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/rates (date)",
 							"method": "GET",
@@ -412,7 +432,7 @@
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.rfc-editor.org/rfc/rfc9110.html</p>",
 					"cweid": "525",
 					"wascid": "-1",
-					"sourceid": "43"
+					"sourceid": "42"
 				},
 				{
 					"pluginid": "10049",
@@ -426,8 +446,8 @@
 					"instances":[ 
 						{
 							"id": "6",
-							"uri": "http://nginx:8080/assets/index-BMXpd0B0.js",
-							"nodeName": "http:\/\/nginx:8080\/assets\/index-BMXpd0B0.js",
+							"uri": "http://nginx:8080/assets/index-Bqk0aQM0.css",
+							"nodeName": "http:\/\/nginx:8080\/assets\/index-Bqk0aQM0.css",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -436,8 +456,8 @@
 						},
 						{
 							"id": "5",
-							"uri": "http://nginx:8080/assets/index-ZwFmqT9I.css",
-							"nodeName": "http:\/\/nginx:8080\/assets\/index-ZwFmqT9I.css",
+							"uri": "http://nginx:8080/assets/index-k0uW7eJP.js",
+							"nodeName": "http:\/\/nginx:8080\/assets\/index-k0uW7eJP.js",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -446,6 +466,16 @@
 						},
 						{
 							"id": "21",
+							"uri": "http://nginx:8080/v1/air/stations",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "max-age=300",
+							"otherinfo": ""
+						},
+						{
+							"id": "16",
 							"uri": "http://nginx:8080/v1/meta/sources",
 							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/sources",
 							"method": "GET",
@@ -455,14 +485,14 @@
 							"otherinfo": "In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234."
 						}
 					],
-					"count": "3",
+					"count": "4",
 					"systemic": false,
 					"solution": "<p>Validate that the response does not contain sensitive, personal or user-specific information. If it does, consider the use of the following HTTP response headers, to limit, or prevent the content being stored and retrieved from the cache by another user:</p><p>Cache-Control: no-cache, no-store, must-revalidate, private</p><p>Pragma: no-cache</p><p>Expires: 0</p><p>This configuration directs both HTTP 1.0 and HTTP 1.1 compliant caching servers to not store the response, and to not retrieve the response (without validation) from the cache, in response to a similar request.</p>",
 					"otherinfo": "",
 					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
 					"cweid": "524",
 					"wascid": "13",
-					"sourceid": "15"
+					"sourceid": "13"
 				},
 				{
 					"pluginid": "10049",
@@ -495,7 +525,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "9",
+							"id": "10",
 							"uri": "http://nginx:8080/robots.txt",
 							"nodeName": "http:\/\/nginx:8080\/robots.txt",
 							"method": "GET",
@@ -505,7 +535,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "10",
+							"id": "9",
 							"uri": "http://nginx:8080/sitemap.xml",
 							"nodeName": "http:\/\/nginx:8080\/sitemap.xml",
 							"method": "GET",
