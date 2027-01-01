@@ -56,7 +56,11 @@ def quota() -> None:
             _, headers, _ = call("GET", "/v1/meta/sources", headers={"X-API-Key": key["key"]})
         remaining.append(int(headers["RateLimit-Remaining"]))
         assert call("DELETE", f"/v1/me/keys/{key['id']}", headers=auth)[0] == 204
-    print("RateLimit-Remaining after 5 requests with each new key:", remaining)
+    # The scan overlay lifts the limits to 100,000,000 so that scanners are not throttled;
+    # what is tested is that the count keeps falling, not its size.
+    limit = int(headers["RateLimit-Limit"])
+    print(f"RateLimit-Remaining after 5 requests with each new key: {remaining} (limit {limit:,},")
+    print("raised for the scan; in production it is 600 a minute, 10,000 a day per account)")
     result(remaining[0] > remaining[1] > remaining[2], "the count carries over from key to key")
 
 
@@ -101,11 +105,16 @@ def timing(samples: int = 400) -> None:
         assert status == 401, status
         (existing if kind == "existing" else unknown).append(elapsed)
     z = rank_sum_z(existing, unknown)
+    p = math.erfc(abs(z) / math.sqrt(2))  # two-sided, normal approximation
     print(
         f"{samples} logins each. median existing {statistics.median(existing):.1f} ms, "
-        f"unknown {statistics.median(unknown):.1f} ms; Mann-Whitney z = {z:.2f}"
+        f"unknown {statistics.median(unknown):.1f} ms; Mann-Whitney z = {z:.2f}, "
+        f"two-sided p = {p:.2f}"
     )
-    result(abs(z) < 3, "no distinguishable difference at |z| < 3 (p ≈ 0.003)")
+    result(
+        abs(z) < 3,
+        "no distinguishable difference (the threshold is |z| >= 3, i.e. two-sided p <= 0.003)",
+    )
 
 
 def pressure_load(requests: int = 3000) -> None:

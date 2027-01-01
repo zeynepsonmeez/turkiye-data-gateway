@@ -1,11 +1,11 @@
 # Security assessment
 
-**Result:** no known finding is open after the tests in section 1. The assessment, in four rounds of review, found 31 issues: 3 high, 6 medium, 20 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
+**Result:** within the scope and tests of section 1, no known finding is open. The assessment, in four rounds of review, found 31 issues: 3 high, 6 medium, 20 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
 
 | | |
 |---|---|
 | Assessment period | 31 December 2026 – 1 January 2027, in four rounds of code review |
-| Tested commit | `27b7bf5` (branch `fix/third-review`), for the scans and the attack scenarios. The evidence in [`docs/security-evidence/`](security-evidence/) comes from these runs. |
+| Tested commit | `27b7bf5` (branch `fix/third-review`) for the scans; `392e848` for the attack scenarios, rerun there after their output was made clearer. The later changes are listed in the README's verification table. The evidence in [`docs/security-evidence/`](security-evidence/) comes from these runs. |
 | Environment | The full stack from `docker-compose.yml` on Docker Desktop 29 (Windows 11, WSL 2); the deployment path from `deploy/install.sh` on a clean Ubuntu 24.04 system |
 | Test accounts | Created fresh by every run (`scan-a-…@example.com`, `scan-b-…@example.com`, random passwords), never reused |
 | Rules of engagement | Only the local stack was attacked. The upstream sources (AFAD, TCMB, İBB) and any third-party service were out of bounds. |
@@ -209,7 +209,7 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **Verified:**
   - `test_a_lost_version_would_serve_old_entries_as_current` shows the failure.
   - `test_evicting_entries_never_brings_back_an_old_one` shows it cannot happen any more.
-  - The memory pressure scenario: with the cache 1 MB above its use, 3,000 distinct requests evicted 1,910 entries, every version stayed, and every request was answered.
+  - The memory pressure scenario: with the cache 1 MB above its use, 3,000 distinct requests evicted 2,411 entries, every version stayed, and every request was answered.
 
 ### S-15 The application connected as a database superuser · Medium
 
@@ -285,9 +285,9 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 
 - **Affected:** `POST /v1/auth/login`.
 - **Found by:** the timing scenario.
-- **Issue:** a wrong password for an existing account waited for the failed-login counter to be written; an unknown e-mail did not. Over 400 logins each, the medians were 62.0 and 59.4 ms, with a Mann-Whitney z of 6.47: a real difference.
+- **Issue:** a wrong password for an existing account waited for the failed-login counter to be written; an unknown e-mail did not. Over 400 logins each, the medians were 62.0 and 59.4 ms, with a Mann-Whitney z of 6.47 (two-sided p < 0.001): a real difference.
 - **Fix:** the counter is written in a background task after the same 401 has been sent.
-- **Verified:** the same measurement on the tested commit gave 59.5 and 59.1 ms, z = 0.74, which is not distinguishable. The lockout tests pass unchanged.
+- **Verified:** the same measurement on the tested commit gave 50.4 and 50.5 ms, z = 0.29 (two-sided p = 0.78), which is not distinguishable. The lockout tests pass unchanged.
 - **Severity:** registration already reveals whether an address is registered (section 6), and login is limited to 10 per minute per IP, hence Low.
 
 ### S-24 A base image change brought back critical vulnerabilities · High, caught before merge
@@ -388,8 +388,8 @@ From `security/scenarios.sh` ([`scenarios.txt`](security-evidence/scenarios.txt)
 |---|---|---|
 | Quota reset by key rotation | 5 requests with a key, revoke it, create a new one, three times | `RateLimit-Remaining` kept falling across keys: pass (S-13) |
 | Cache fragmentation | 20 variants of one query with junk parameters (`&x=1`, `&x=2`, …) | nginx's micro-cache missed each time, as its key is the raw URI; all 20 hit the same normalised Redis entry: pass |
-| Memory pressure | Cache memory capped 1 MB above its use, then 3,000 distinct `/v1/quakes/near` queries | 1,910 entries evicted, every cache version kept, every request answered: pass (S-14) |
-| Login timing | 400 failed logins for an existing account and 400 for unknown addresses, interleaved at random | Before the fix z = 6.47 (S-23); on the tested commit z = 0.74: pass |
+| Memory pressure | Cache memory capped 1 MB above its use, then 3,000 distinct `/v1/quakes/near` queries | 2,411 entries evicted, every cache version kept, every request answered: pass (S-14) |
+| Login timing | 400 failed logins for an existing account and 400 for unknown addresses, interleaved at random | Before the fix z = 6.47 (S-23); on the tested commit z = 0.29, p = 0.78: pass |
 | Example secrets | Start the API with `ENVIRONMENT=production` and the example database password | Refused: `DATABASE_URL still has an example password`: pass (S-17) |
 
 A different `Host` header per request cannot fragment the cache on a server, because nginx answers only its configured names (S-19).

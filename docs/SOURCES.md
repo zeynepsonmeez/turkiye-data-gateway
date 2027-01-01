@@ -21,9 +21,15 @@ Checked on 2026-12-31 by calling each endpoint directly. Response times are sing
 | EPDK fuel prices | `https://www.epdk.gov.tr/...` | HTML | No | ~2.6 s | No machine-readable API found. Not usable without scraping. |
 | Ministry air quality (SİM) | `https://sim.csb.gov.tr/` | HTML app | No | ~1 s | No public API found. Not usable. |
 
-## Decisions
+## Decisions and status
 
-- Earthquakes: AFAD is the primary source (clean JSON). Kandilli is added as a second source; the same event reported by both is merged, which makes deduplication part of the ingestion design.
-- Exchange rates: TCMB daily XML; history is backfilled from the dated archive.
-- İBB: the air quality API is the first İBB dataset, so phase 1 already covers air quality for Istanbul. Open-Meteo fills in the rest of the country in phase 2.
-- Fuel prices: optional, because the only working source is undocumented.
+This survey was written before the implementation. Where each source stands now:
+
+| Source | Status |
+|---|---|
+| AFAD earthquakes | **Implemented**, the primary earthquake source |
+| TCMB exchange rates | **Implemented**, with the history backfilled from the dated archive |
+| İBB air quality API | **Implemented**. It is a separate endpoint from the İBB CKAN portal, which was surveyed as the city's data catalogue and is not used. |
+| Kandilli earthquakes | **Planned** as a second earthquake source. The same event reported by both sources will then have to be merged. |
+| Open-Meteo air quality | **Planned**, for the rest of the country; labelled as model data, not measurements |
+| Fuel prices | **Not planned** until an official, documented source exists: the only working one is undocumented |
