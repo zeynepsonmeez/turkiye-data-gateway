@@ -5,7 +5,11 @@
 # Adds HTTPS on 443 (HTTP on 80 comes from HTTP_PORT=80 in .env), certbot for
 # Let's Encrypt, and log rotation so a long-running server does not fill its disk.
 
+# restart: always, not unless-stopped: on a server every service must come back after a
+# reboot, even one that was stopped before it. A worker and a scheduler that stayed down
+# once after a restart left the data silently going stale.
 x-logging: &logging
+  restart: always
   logging:
     driver: json-file
     options:
@@ -21,6 +25,7 @@ services:
     <<: *logging
   migrate:
     <<: *logging
+    restart: "no"  # runs once, before the API starts
   api:
     <<: *logging
   worker:
@@ -49,7 +54,6 @@ services:
       - letsencrypt:/etc/letsencrypt
       - acme:/var/www/acme
     networks: [internal]
-    restart: unless-stopped
 
 volumes:
   letsencrypt:
