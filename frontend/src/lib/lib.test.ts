@@ -83,3 +83,50 @@ describe("scale", () => {
     expect(nearestIndex([], 5)).toBe(-1);
   });
 });
+
+/** Keys shown as headings: menu, page, panel and chart titles. */
+const HEADING_KEYS = [
+  "nav.overview",
+  "nav.quakes",
+  "nav.fx",
+  "nav.air",
+  "nav.status",
+  "nav.developers",
+  "overview.quakes",
+  "overview.fx",
+  "overview.air",
+  "overview.sources",
+  "quakes.title",
+  "fx.title",
+  "fx.chart.title",
+  "air.title",
+  "air.chart.title",
+  "air.pollutants",
+  "status.title",
+  "dev.title",
+  "dev.quickstart",
+  "dev.endpoints",
+  "dev.limits",
+  "dev.account",
+  "keys.title",
+  "keys.new.title",
+] as const;
+
+// Short function words stay lower-case in title case.
+const MINOR_WORDS = new Set(["at", "in", "of", "and", "the", "ve", "ile"]);
+
+describe("headings", () => {
+  it.each(HEADING_KEYS)("%s is in title case in both languages", (key) => {
+    for (const text of [en[key], tr[key]]) {
+      const words = text.replace(/\{\w+\}/g, "X").split(/[\s,]+/).filter(Boolean);
+      for (const [i, word] of words.entries()) {
+        if (i > 0 && MINOR_WORDS.has(word)) continue;
+        const first = word.replace(/^[("']/, "").charAt(0);
+        // Letters only; units and symbols such as "(µg/m³)" are left alone.
+        if (/\p{L}/u.test(first) && first !== "µ") {
+          expect(first, `${key}: "${text}"`).toBe(first.toLocaleUpperCase("tr"));
+        }
+      }
+    }
+  });
+});
