@@ -72,6 +72,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: cp .env.example .env
       - run: docker compose build
+      - run: docker build -t turkiye-data-gateway-certbot docker/certbot
       - name: nginx configuration, HTTP only
         run: docker run --rm --add-host api:127.0.0.1 turkiye-data-gateway-nginx nginx -t
       - name: nginx configuration, HTTPS
@@ -82,7 +83,7 @@ jobs:
         run: SERVER_NAME=ci.test docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
       - name: Scan images (Trivy)
         run: |
-          for image in api nginx db redis; do
+          for image in api nginx db redis certbot; do
             skip=""
             # gosu only drops privileges at start-up; see docs/SECURITY.md.
             [ "$image" = db ] && skip="--skip-files /usr/local/bin/gosu"

@@ -43,7 +43,7 @@ services:
   # certificate is requested by deploy/install.sh; nginx notices new files by itself.
   certbot:
     <<: *logging
-    image: certbot/certbot:v5.12.0
+    build: ./docker/certbot
     entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --quiet --webroot -w /var/www/acme; sleep 12h & wait $${!}; done"]
     volumes:
       - letsencrypt:/etc/letsencrypt
