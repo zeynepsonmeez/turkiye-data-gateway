@@ -79,11 +79,13 @@ Then open the site, the API reference at `/docs`, and
 ## How it was rehearsed
 
 On a clean Ubuntu 24.04 system in a privileged container (Docker inside Docker), with
-nothing installed beforehand. The last full run was on 1 January 2027 at commit `2612a4c`:
+nothing installed beforehand. This shows the installation works from scratch, but it is not
+the production server: that is verified at delivery, with `deploy/smoke.sh` and SSL Labs.
+The last full run was on 1 January 2027 at commit `b337dc1`:
 
 | Scenario | Result |
 |---|---|
-| First install on a bare system | Docker installed from its apt repository; stack built and started; 248 TCMB bulletins loaded; all 15 smoke checks passed |
+| First install on a bare system | Docker installed from its apt repository; stack built and started; 248 TCMB bulletins loaded; all 17 smoke checks passed |
 | Private address, no domain | Detected; fell back to a self-signed certificate without HSTS |
 | Rerun as an update | Backup taken first; `.env` unchanged (same checksum); all checks passed |
 | Least privilege | nginx master and workers run as `nginx`; the API and the worker connect as `gateway_app` |

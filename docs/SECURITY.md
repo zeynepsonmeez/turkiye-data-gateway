@@ -1,6 +1,6 @@
 # Security assessment
 
-**Result:** no known finding is open after the tests in section 1. The assessment, in four rounds of review, found 31 issues: 3 high, 6 medium, 20 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
+**Result:** within the scope and tests of section 1, no known finding is open. The assessment, in four rounds of review, found 31 issues: 3 high, 6 medium, 20 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
 
 | | |
 |---|---|
