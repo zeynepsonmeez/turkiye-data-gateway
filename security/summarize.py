@@ -84,8 +84,34 @@ def zap_alerts(name: str) -> list[str]:
         for alert in site.get("alerts", []):
             risk = alert["riskdesc"].split(" ")[0]
             if risk != "Informational":
-                rows.append(f"| {risk} | {alert['name']} | {alert.get('count', '?')} |")
+                rows.append(f"| {name} | {risk} | {alert['name']} | {alert.get('count', '?')} |")
     return rows
+
+
+def text_lines(name: str) -> list[str]:
+    path = OUT / name
+    if not path.exists():
+        return []
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def bola() -> str:
+    lines = [line for line in text_lines("bola.txt") if line.startswith(("pass", "FAIL"))]
+    if not lines:
+        return "not run"
+    failed = sum(line.startswith("FAIL") for line in lines)
+    return f"{len(lines) - failed} of {len(lines)} checks passed"
+
+
+def signed_in_coverage() -> str:
+    """How the account endpoints answered during the signed-in scan: 2xx proves it was."""
+    counts = {}
+    for line in text_lines("zap/signed-in-coverage.txt"):
+        count, _method, status = line.split()
+        counts[status[0] + "xx"] = counts.get(status[0] + "xx", 0) + int(count)
+    if not counts:
+        return "no requests to /v1/me seen: the scan was not signed in"
+    return ", ".join(f"{k}: {v}" for k, v in sorted(counts.items()))
 
 
 def sqlmap() -> str:
@@ -105,10 +131,13 @@ def main() -> None:
         ("pip-audit", "Python dependencies", pip_audit()),
         ("npm audit", "JavaScript dependencies", npm_audit()),
         ("Gitleaks", "Secrets in the full git history", gitleaks()),
-        *[(f"Trivy", f"Image `{i}`", trivy(i)) for i in ("api", "nginx", "db", "redis")],
-        ("OWASP ZAP", "API scan (OpenAPI, active)", zap("api-scan")),
+        *[("Trivy", f"Image `{i}`", trivy(i)) for i in ("api", "nginx", "db", "redis", "certbot")],
+        ("OWASP ZAP", "API scan (OpenAPI, active), anonymous", zap("api-scan")),
+        ("OWASP ZAP", "API scan (OpenAPI, active), signed in", zap("api-scan-signed-in")),
+        ("", "Account endpoint answers during the signed-in scan", signed_in_coverage()),
         ("OWASP ZAP", "Baseline scan (web app, passive)", zap("baseline")),
-        ("sqlmap", "Login body, query and path parameters", sqlmap()),
+        ("sqlmap", "Login body, query and path parameters, account endpoints", sqlmap()),
+        ("Live check", "Object-level authorisation between two accounts", bola()),
     ]
     lines = [
         "# Security scan summary",
@@ -121,9 +150,12 @@ def main() -> None:
         "",
         "## ZAP alerts above informational",
         "",
-        "| Risk | Alert | Instances |",
-        "|---|---|---:|",
-        *(zap_alerts("api-scan") + zap_alerts("baseline") or ["| — | none | 0 |"]),
+        "| Scan | Risk | Alert | Instances |",
+        "|---|---|---|---:|",
+        *(
+            zap_alerts("api-scan") + zap_alerts("api-scan-signed-in") + zap_alerts("baseline")
+            or ["| — | — | none | 0 |"]
+        ),
         "",
     ]
     (OUT / "SUMMARY.md").write_text("\n".join(lines), encoding="utf-8")

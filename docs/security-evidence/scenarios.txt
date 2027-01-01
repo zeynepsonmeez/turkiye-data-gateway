@@ -1,0 +1,24 @@
+Attack scenarios, 2027-01-01T03:04Z, commit 869db5f
+
+## Quota reset by key rotation
+RateLimit-Remaining after 5 requests with each new key: [99999995, 99999990, 99999985]
+PASS  the count carries over from key to key
+
+## Cache fragmentation with junk parameters
+nginx micro-cache: ['MISS']  Redis cache: ['HIT']
+PASS  20 junk variants all hit one normalised Redis entry
+
+## Memory pressure on the response cache
+3000 distinct requests, 0 not answered with 200
+PASS  the API kept answering while the cache was full
+redis-cache: maxmemory 2460 kB (1 MB above its use), 1919 entries evicted
+redis (noeviction): 1 cache versions before, 1 after; policy noeviction
+PASS  entries were evicted, every version stayed
+
+## Timing of failed logins (account enumeration)
+400 logins each. median existing 53.5 ms, unknown 53.7 ms; Mann-Whitney z = -0.05
+PASS  no distinguishable difference at |z| < 3 (p ≈ 0.003)
+
+## Production with an example password
+RuntimeError: DATABASE_URL still has an example password; see .env.example
+PASS  the API refused to start

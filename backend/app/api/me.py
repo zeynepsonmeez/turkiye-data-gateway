@@ -23,6 +23,9 @@ router = APIRouter(prefix="/v1/me", tags=["accounts"], dependencies=[Depends(no_
 
 KeyId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
+# Revoked keys listed next to the active ones (at most max_api_keys_per_user).
+REVOKED_KEYS_SHOWN = 20
+
 
 def _active_keys(user_id: int):
     return select(func.count()).where(ApiKey.user_id == user_id, ApiKey.revoked_at.is_(None))
@@ -47,11 +50,22 @@ def me(user: CurrentUser, sessions: Sessions):
 
 @router.get("/keys", response_model=list[ApiKeyOut])
 def list_keys(user: CurrentUser, sessions: Sessions):
+    """Every active key, then the most recently revoked ones.
+
+    Revoked keys are kept as a record, so creating and revoking keys in a loop would grow
+    an unbounded list; the response shows at most REVOKED_KEYS_SHOWN of them.
+    """
+    mine = select(ApiKey).where(ApiKey.user_id == user.id)
     with sessions() as session:
-        keys = session.scalars(
-            select(ApiKey).where(ApiKey.user_id == user.id).order_by(ApiKey.created_at.desc())
-        )
-        return [ApiKeyOut.model_validate(k) for k in keys]
+        active = session.scalars(
+            mine.where(ApiKey.revoked_at.is_(None)).order_by(ApiKey.created_at.desc())
+        ).all()
+        revoked = session.scalars(
+            mine.where(ApiKey.revoked_at.is_not(None))
+            .order_by(ApiKey.revoked_at.desc())
+            .limit(REVOKED_KEYS_SHOWN)
+        ).all()
+        return [ApiKeyOut.model_validate(k) for k in [*active, *revoked]]
 
 
 @router.post("/keys", status_code=201, response_model=ApiKeyCreated, responses=CONFLICT)

@@ -4,12 +4,14 @@
 
 FROM node:24-alpine AS web
 WORKDIR /web
-COPY frontend/package.json frontend/package-lock.json ./
-# Install scripts stay disabled (npm's default); nothing in this tree needs them.
-RUN npm ci --no-audit --no-fund
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
+# No install scripts (frontend/.npmrc); the flag repeats it in case the file is missing.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
+# The official image, run as its nginx user (uid 101) instead of root. Not the
+# nginx-unprivileged variant: that one lagged behind nginx security releases by months.
 FROM nginx:1.30-alpine
 # Apply Alpine's published security updates on top of the base image;
 # openssl makes the self-signed fallback certificate (nginx/entrypoint/40-site.sh).
@@ -20,7 +22,15 @@ COPY nginx/sites /etc/nginx/sites
 COPY --chmod=755 nginx/entrypoint/40-site.sh /docker-entrypoint.d/40-site.sh
 # Defaults for when the entrypoint does not run (e.g. `nginx -t` with another entrypoint):
 # HTTP only, no HSTS.
-RUN mkdir -p /etc/nginx/site /etc/nginx/runtime /var/www/acme \
+RUN mkdir -p /etc/nginx/site /etc/nginx/runtime /etc/nginx/tls /etc/nginx/tls-selfsigned \
+        /var/www/acme /var/cache/nginx \
     && cp /etc/nginx/sites/http.conf /etc/nginx/site/active.conf \
-    && : > /etc/nginx/runtime/hsts.conf
+    && : > /etc/nginx/runtime/hsts.conf \
+    && echo "default 0;" > /etc/nginx/runtime/hosts.map \
+    && chown -R nginx:nginx /etc/nginx/site /etc/nginx/runtime /etc/nginx/tls \
+        /etc/nginx/tls-selfsigned /var/cache/nginx
 COPY --from=web /web/dist /usr/share/nginx/html
+# nginx owns only what it writes at run time: the entrypoint's output (site/, runtime/,
+# the certificate links) and the micro-cache. The configuration stays root-owned,
+# read-only to it; the pid file and temporary files go to /tmp (nginx.conf).
+USER nginx

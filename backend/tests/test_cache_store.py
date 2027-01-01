@@ -194,3 +194,46 @@ def test_a_disabled_cache_always_computes(redis, clock) -> None:
     assert [r.status for r in results] == ["bypass"] * 3
     assert compute.calls == 3
     assert redis.keys("*") == []
+
+
+# -- entries and versions in separate instances ---------------------------------------------
+
+
+def test_versions_are_kept_in_their_own_instance(clock) -> None:
+    entries, versions = fakeredis.FakeRedis(), fakeredis.FakeRedis()
+    cache = ResponseCache(entries, versions=versions, clock=clock)
+
+    cache.bump("quakes")
+    cache.get_or_compute(POLICY, "fp", Computation(), Scheduled().append)
+
+    assert versions.get("cache:ver:quakes") == b"1"
+    assert entries.get("cache:ver:quakes") is None
+    assert entries.keys("cache:quakes:1:*")
+
+
+def test_a_lost_version_would_serve_old_entries_as_current(cache, redis) -> None:
+    # Why versions must never be evicted: this is what happens when one is.
+    old, new = Computation(), Computation()
+    cache.get_or_compute(POLICY, "fp", old, Scheduled().append)  # written under version 0
+    cache.bump("quakes")
+    cache.get_or_compute(POLICY, "fp", new, Scheduled().append)  # version 1
+
+    redis.delete("cache:ver:quakes")  # evicted together with the entries
+
+    served = cache.get_or_compute(POLICY, "fp", Computation(), Scheduled().append)
+    assert (served.status, served.body) == ("hit", b'{"version": 1}'), "the pre-bump entry"
+
+
+def test_evicting_entries_never_brings_back_an_old_one(clock) -> None:
+    entries, versions = fakeredis.FakeRedis(), fakeredis.FakeRedis()
+    cache = ResponseCache(entries, versions=versions, clock=clock)
+    cache.get_or_compute(POLICY, "fp", Computation(), Scheduled().append)
+    cache.bump("quakes")
+
+    entries.flushall()  # allkeys-lru may drop any entry; versions are elsewhere
+
+    fresh = Computation()
+    served = cache.get_or_compute(POLICY, "fp", fresh, Scheduled().append)
+    assert served.status == "miss"
+    assert fresh.calls == 1
+    assert versions.get("cache:ver:quakes") == b"1"

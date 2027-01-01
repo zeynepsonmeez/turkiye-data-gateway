@@ -73,6 +73,14 @@ check "unknown resource is a problem+json 404" /v1/quakes/999999999999 404 "^con
 check "account needs a session" /v1/me 401 "^content-type: application/problem\+json"
 check "no server version" / 200 "^server: nginx\s*$"
 
+if [ -n "$(env_get SERVER_NAME)" ] || [ $# -ge 1 ]; then
+    if "${CURL[@]}" -o /dev/null -H "Host: unknown.invalid" "$URL/" 2>/dev/null; then
+        flunk "a request for an unknown host is answered"
+    else
+        pass "a request for an unknown host gets no answer"
+    fi
+fi
+
 if [[ "$URL" == https://* ]]; then
     http_url="http://${URL#https://}"
     location=$("${CURL[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' "$http_url/quakes" 2>/dev/null || true)

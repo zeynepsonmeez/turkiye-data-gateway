@@ -11,6 +11,12 @@ services:
       RESPONSE_CACHE_ENABLED: ${RESPONSE_CACHE_ENABLED:-true}
       ANONYMOUS_PER_MINUTE: "100000000"
       AUTH_PER_MINUTE: "100000000"
+      ACCOUNT_PER_MINUTE: "100000000"
+      INVALID_KEY_PER_MINUTE: "100000000"
+      API_KEY_PER_MINUTE: "100000000"
+      API_KEY_PER_DAY: "100000000"
+      # The timing scenario (security/scenarios.sh) measures failed logins past ten.
+      LOCKOUT_AFTER_FAILURES: "100000000"
 
   nginx:
     volumes:

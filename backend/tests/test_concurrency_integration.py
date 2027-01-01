@@ -5,13 +5,15 @@ Python and written back, so parallel requests overwrote each other's updates.
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from threading import Barrier
 
 import fakeredis
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
+import app.api.auth as auth_api
 from app.caching.http import get_response_cache
 from app.caching.store import ResponseCache
 from app.config import get_settings
@@ -59,6 +61,28 @@ def test_parallel_wrong_passwords_lock_the_account(client, session_factory) -> N
     # Locked: even the right password is refused.
     right = {"email": "ada@example.com", "password": PASSWORD}
     assert client.post("/v1/auth/login", json=right).status_code == 401
+
+
+def test_a_lock_set_while_the_password_is_verified_is_kept(
+    client, session_factory, monkeypatch
+) -> None:
+    body = {"email": "ada@example.com", "password": PASSWORD}
+    client.post("/v1/auth/register", json=body)
+    verify = auth_api.verify_password
+
+    def verify_while_parallel_failures_lock(password_hash, password):
+        valid = verify(password_hash, password)
+        with session_factory() as session:
+            until = datetime.now(UTC) + timedelta(minutes=15)
+            session.execute(update(User).values(locked_until=until))
+            session.commit()
+        return valid
+
+    monkeypatch.setattr(auth_api, "verify_password", verify_while_parallel_failures_lock)
+
+    assert client.post("/v1/auth/login", json=body).status_code == 401
+    with session_factory() as session:
+        assert session.scalar(select(User)).locked_until is not None, "the lock was cleared"
 
 
 def test_parallel_key_creation_respects_the_cap(client, session_factory) -> None:

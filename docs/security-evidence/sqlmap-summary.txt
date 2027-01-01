@@ -1,0 +1,62 @@
+### POST /v1/auth/login (JSON)
+[02:57:12] [WARNING] heuristic (basic) test shows that (custom) POST parameter 'JSON email' might not be SQL injectable
+[02:57:20] [WARNING] (custom) POST parameter 'JSON email' does not seem to be injectable
+[02:57:20] [WARNING] heuristic (basic) test shows that (custom) POST parameter 'JSON password' might not be SQL injectable
+[02:58:46] [WARNING] (custom) POST parameter 'JSON password' does not seem to be injectable
+[02:58:46] [WARNING] heuristic (basic) test shows that parameter 'User-Agent' might not be SQL injectable
+[03:00:07] [WARNING] heuristic (basic) test shows that parameter 'Referer' might not be SQL injectable
+[03:00:07] [WARNING] parameter 'User-Agent' does not seem to be injectable
+[03:01:28] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:01:28] [WARNING] parameter 'Referer' does not seem to be injectable
+### GET /v1/quakes
+[03:01:29] [WARNING] heuristic (basic) test shows that GET parameter 'min_mag' might not be SQL injectable
+[03:01:35] [WARNING] GET parameter 'min_mag' does not seem to be injectable
+[03:01:35] [WARNING] heuristic (basic) test shows that GET parameter 'source' might not be SQL injectable
+[03:01:42] [WARNING] GET parameter 'source' does not seem to be injectable
+[03:01:42] [WARNING] heuristic (basic) test shows that GET parameter 'bbox' might not be SQL injectable
+[03:01:48] [WARNING] GET parameter 'bbox' does not seem to be injectable
+[03:01:48] [WARNING] heuristic (basic) test shows that GET parameter 'limit' might not be SQL injectable
+[03:01:56] [WARNING] GET parameter 'limit' does not seem to be injectable
+[03:01:56] [WARNING] heuristic (basic) test shows that parameter 'User-Agent' might not be SQL injectable
+[03:01:59] [WARNING] heuristic (basic) test shows that parameter 'Referer' might not be SQL injectable
+[03:01:59] [WARNING] parameter 'User-Agent' does not seem to be injectable
+[03:02:02] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:02:02] [WARNING] parameter 'Referer' does not seem to be injectable
+### GET /v1/quakes/near
+[03:02:03] [WARNING] heuristic (basic) test shows that GET parameter 'lat' might not be SQL injectable
+[03:02:09] [WARNING] GET parameter 'lat' does not seem to be injectable
+[03:02:09] [WARNING] heuristic (basic) test shows that GET parameter 'lon' might not be SQL injectable
+[03:02:15] [WARNING] GET parameter 'lon' does not seem to be injectable
+[03:02:15] [WARNING] heuristic (basic) test shows that GET parameter 'radius_km' might not be SQL injectable
+[03:02:21] [WARNING] GET parameter 'radius_km' does not seem to be injectable
+[03:02:21] [WARNING] heuristic (basic) test shows that parameter 'User-Agent' might not be SQL injectable
+[03:02:23] [WARNING] heuristic (basic) test shows that parameter 'Referer' might not be SQL injectable
+[03:02:23] [WARNING] parameter 'User-Agent' does not seem to be injectable
+[03:02:25] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:02:25] [WARNING] parameter 'Referer' does not seem to be injectable
+### GET /v1/fx/rates
+[03:02:26] [WARNING] heuristic (basic) test shows that GET parameter 'codes' might not be SQL injectable
+[03:02:33] [WARNING] GET parameter 'codes' does not seem to be injectable
+[03:02:33] [WARNING] heuristic (basic) test shows that GET parameter 'date' might not be SQL injectable
+[03:02:39] [WARNING] GET parameter 'date' does not seem to be injectable
+[03:02:39] [WARNING] heuristic (basic) test shows that parameter 'User-Agent' might not be SQL injectable
+[03:02:42] [WARNING] heuristic (basic) test shows that parameter 'Referer' might not be SQL injectable
+[03:02:42] [WARNING] parameter 'User-Agent' does not seem to be injectable
+[03:02:44] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:02:44] [WARNING] parameter 'Referer' does not seem to be injectable
+### GET /v1/air/stations/{id}/readings
+[03:02:45] [WARNING] heuristic (basic) test shows that URI parameter '#1*' might not be SQL injectable
+[03:02:54] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:02:54] [WARNING] URI parameter '#1*' does not seem to be injectable
+### POST /v1/me/keys (JSON, signed in)
+[03:02:54] [WARNING] heuristic (basic) test shows that (custom) POST parameter 'JSON name' might not be SQL injectable
+[03:03:04] [WARNING] (custom) POST parameter 'JSON name' does not seem to be injectable
+[03:03:04] [WARNING] heuristic (basic) test shows that parameter 'User-Agent' might not be SQL injectable
+[03:03:13] [WARNING] heuristic (basic) test shows that parameter 'Referer' might not be SQL injectable
+[03:03:13] [WARNING] parameter 'User-Agent' does not seem to be injectable
+[03:03:22] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:03:22] [WARNING] parameter 'Referer' does not seem to be injectable
+### DELETE /v1/me/keys/{id} (signed in)
+[03:03:23] [WARNING] heuristic (basic) test shows that DELETE parameter '#1*' might not be SQL injectable
+[03:03:33] [CRITICAL] all tested parameters do not appear to be injectable. Try to increase values for '--level'/'--risk' options if you wish to perform more tests. If you suspect that there is some kind of protection mechanism involved (e.g. WAF) maybe you could try to use option '--tamper' (e.g. '--tamper=space2comment') and/or switch '--random-agent'
+[03:03:33] [WARNING] DELETE parameter '#1*' does not seem to be injectable

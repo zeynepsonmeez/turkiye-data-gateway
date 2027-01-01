@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app.api.me import REVOKED_KEYS_SHOWN
 from app.auth.tokens import sha256
 from app.caching.http import get_response_cache
 from app.caching.store import ResponseCache
@@ -204,6 +205,23 @@ def test_key_names_are_validated(client, name) -> None:
     assert client.post("/v1/me/keys", json={"name": name}, headers=auth).status_code == 422
 
 
+def test_the_key_list_stays_bounded(client) -> None:
+    # Found in a second review: revoked keys piled up in an unpaginated list.
+    auth = signed_in(client)
+    for i in range(REVOKED_KEYS_SHOWN + 5):
+        key = create_key(client, auth, f"old-{i}")
+        assert client.delete(f"/v1/me/keys/{key['id']}", headers=auth).status_code == 204
+    active = [create_key(client, auth, f"now-{i}")["id"] for i in range(3)]
+
+    listed = client.get("/v1/me/keys", headers=auth).json()
+
+    assert len(listed) == 3 + REVOKED_KEYS_SHOWN
+    assert [k["id"] for k in listed[:3]] == active[::-1]  # active first, newest first
+    revoked = listed[3:]
+    assert all(k["revoked_at"] for k in revoked)
+    assert revoked[0]["name"] == f"old-{REVOKED_KEYS_SHOWN + 4}"  # most recently revoked
+
+
 def test_revoked_keys_stop_working(client) -> None:
     auth = signed_in(client)
     key = create_key(client, auth)
@@ -266,18 +284,62 @@ def test_an_api_key_gets_its_own_higher_limit(client) -> None:
     assert int(keyed.headers["ratelimit-limit"]) == get_settings().api_key_per_minute
 
 
-def test_daily_quota_applies_per_key(client, rate_limiter) -> None:
-    auth = signed_in(client)
-    created = create_key(client, auth)
-    # Use up the day's quota directly in the limiter's counters.
+def use_up_daily_quota(client, rate_limiter, auth) -> None:
+    user_id = client.get("/v1/me", headers=auth).json()["id"]
     window = int(rate_limiter.clock() // 86_400)
     rate_limiter.redis.set(
-        f"rl:key_day:key:{created['id']}:{window}", get_settings().api_key_per_day
+        f"rl:account_day:user:{user_id}:{window}", get_settings().api_key_per_day
     )
 
-    response = client.get("/v1/meta/sources", headers={"X-API-Key": created["key"]})
-    assert response.status_code == 429
-    assert "key_day" in response.json()["detail"]
+
+def test_daily_quota_applies_to_the_account(client, rate_limiter) -> None:
+    auth = signed_in(client)
+    first = create_key(client, auth, "first")
+    second = create_key(client, auth, "second")
+    use_up_daily_quota(client, rate_limiter, auth)
+
+    # Every key of the account shares the quota.
+    for key in (first, second):
+        response = client.get("/v1/meta/sources", headers={"X-API-Key": key["key"]})
+        assert response.status_code == 429
+        assert "account_day" in response.json()["detail"]
+
+
+def test_a_new_key_does_not_reset_the_quota(client, rate_limiter) -> None:
+    # Found in a second review: revoking a key and creating a new one reset the quota.
+    auth = signed_in(client)
+    old = create_key(client, auth)
+    use_up_daily_quota(client, rate_limiter, auth)
+    assert client.delete(f"/v1/me/keys/{old['id']}", headers=auth).status_code == 204
+
+    new = create_key(client, auth)
+    assert client.get("/v1/meta/sources", headers={"X-API-Key": new["key"]}).status_code == 429
+
+
+def test_accounts_have_separate_quotas(client, rate_limiter) -> None:
+    mine = signed_in(client, "ada@example.com")
+    theirs = signed_in(client, "grace@example.com")
+    use_up_daily_quota(client, rate_limiter, mine)
+
+    key = create_key(client, theirs)["key"]
+    assert client.get("/v1/meta/sources", headers={"X-API-Key": key}).status_code == 200
+
+
+def test_account_endpoints_are_rate_limited_per_ip(client) -> None:
+    # Found in a second review: /v1/me and logout were limited only by nginx.
+    auth = signed_in(client)
+    for _ in range(get_settings().account_per_minute):
+        assert client.get("/v1/me", headers=auth).status_code == 200
+    assert client.get("/v1/me/keys", headers=auth).status_code == 429
+    refused = client.post("/v1/auth/logout", headers=auth)
+    assert refused.status_code == 429
+    assert "retry-after" in refused.headers
+
+
+def test_signed_out_requests_count_towards_the_account_limit(client) -> None:
+    for _ in range(get_settings().account_per_minute):
+        assert client.get("/v1/me").status_code == 401
+    assert client.get("/v1/me").status_code == 429
 
 
 def test_health_endpoints_are_not_rate_limited(client) -> None:

@@ -9,6 +9,7 @@ Keys are accepted only in a header, never in the query string, where they would 
 access logs, browser history and Referer headers.
 """
 
+import ipaddress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -55,7 +56,24 @@ class Caller:
 def client_ip(request: Request) -> str:
     # nginx overwrites X-Forwarded-For with the real peer address and uvicorn reads it,
     # so this cannot be chosen by the client.
-    return request.client.host if request.client else "unknown"
+    return rate_limit_subject(request.client.host if request.client else "unknown")
+
+
+def rate_limit_subject(address: str) -> str:
+    """The unit an IP-based limit counts: one IPv4 address, or one IPv6 /64.
+
+    An IPv6 client is usually given a whole /64, so counting single addresses would let
+    it pick a new one for every request.
+    """
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 6 and ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    if ip.version == 6:
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    return str(ip)
 
 
 def _unauthorized(detail: str, scheme: str) -> HTTPException:
@@ -110,7 +128,9 @@ def caller(
         _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
         raise
     _touch(sessions, key, limiter.redis)
-    return Caller("api_key", f"key:{key.id}", user_id=key.user_id, key_id=key.id)
+    # The quota belongs to the account, not the key: otherwise more keys would mean more
+    # quota, and revoking a key and creating a new one would reset it.
+    return Caller("api_key", f"user:{key.user_id}", user_id=key.user_id, key_id=key.id)
 
 
 def _enforce(request: Request, limiter: RateLimiter, bucket: str, limits: list[Limit]) -> None:
@@ -137,8 +157,8 @@ def enforce_rate_limit(
         limits = [Limit("anon_minute", settings.anonymous_per_minute, 60)]
     else:
         limits = [
-            Limit("key_minute", settings.api_key_per_minute, 60),
-            Limit("key_day", settings.api_key_per_day, 86_400),
+            Limit("account_minute", settings.api_key_per_minute, 60),
+            Limit("account_day", settings.api_key_per_day, 86_400),
         ]
     _enforce(request, limiter, who.bucket, limits)
     return who
@@ -147,6 +167,15 @@ def enforce_rate_limit(
 def enforce_auth_rate_limit(request: Request, limiter: Limiter) -> None:
     """Stricter per-IP limit on login and registration (brute force, OWASP API2/API4)."""
     limit = Limit("auth_minute", get_settings().auth_per_minute, 60)
+    _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
+
+
+def enforce_account_rate_limit(request: Request, limiter: Limiter) -> None:
+    """Per-IP limit on the account endpoints (/v1/me, logout), checked before the session.
+
+    Not only nginx should stand between a client and the session lookups (OWASP API4).
+    """
+    limit = Limit("account_ip_minute", get_settings().account_per_minute, 60)
     _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
 
 
