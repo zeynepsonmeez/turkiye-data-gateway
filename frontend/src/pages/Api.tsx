@@ -38,7 +38,8 @@ export function Api() {
       <div className="docs-grid">
         <div className="docs-grid__main">
           <Panel title={t("dev.quickstart")}>
-            <pre className="code">
+            {/* Focusable, so a keyboard user can scroll the long lines sideways. */}
+            <pre className="code" tabIndex={0} aria-label={t("dev.quickstart")}>
               <code>{`curl "${ORIGIN}/v1/quakes?min_mag=4"
 curl "${ORIGIN}/v1/fx/rates?codes=USD,EUR"
 curl "${ORIGIN}/v1/air/stations/near?lat=41.01&lon=28.98"

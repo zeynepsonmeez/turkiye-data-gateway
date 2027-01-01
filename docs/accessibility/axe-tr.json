@@ -1,0 +1,182 @@
+{
+ "tool": "axe-core 4.14.1",
+ "rules": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa"
+ ],
+ "language": "tr",
+ "checked": 24,
+ "violations_by_impact": {},
+ "pages": [
+  {
+   "page": "overview",
+   "device": "phone",
+   "theme": "light",
+   "rules_passed": 25,
+   "violations": []
+  },
+  {
+   "page": "quakes",
+   "device": "phone",
+   "theme": "light",
+   "rules_passed": 29,
+   "violations": []
+  },
+  {
+   "page": "fx",
+   "device": "phone",
+   "theme": "light",
+   "rules_passed": 30,
+   "violations": []
+  },
+  {
+   "page": "air",
+   "device": "phone",
+   "theme": "light",
+   "rules_passed": 31,
+   "violations": []
+  },
+  {
+   "page": "sources",
+   "device": "phone",
+   "theme": "light",
+   "rules_passed": 22,
+   "violations": []
+  },
+  {
+   "page": "api",
+   "device": "phone",
+   "theme": "light",
+   "rules_passed": 26,
+   "violations": []
+  },
+  {
+   "page": "overview",
+   "device": "phone",
+   "theme": "dark",
+   "rules_passed": 25,
+   "violations": []
+  },
+  {
+   "page": "quakes",
+   "device": "phone",
+   "theme": "dark",
+   "rules_passed": 29,
+   "violations": []
+  },
+  {
+   "page": "fx",
+   "device": "phone",
+   "theme": "dark",
+   "rules_passed": 30,
+   "violations": []
+  },
+  {
+   "page": "air",
+   "device": "phone",
+   "theme": "dark",
+   "rules_passed": 31,
+   "violations": []
+  },
+  {
+   "page": "sources",
+   "device": "phone",
+   "theme": "dark",
+   "rules_passed": 22,
+   "violations": []
+  },
+  {
+   "page": "api",
+   "device": "phone",
+   "theme": "dark",
+   "rules_passed": 26,
+   "violations": []
+  },
+  {
+   "page": "overview",
+   "device": "desktop",
+   "theme": "light",
+   "rules_passed": 24,
+   "violations": []
+  },
+  {
+   "page": "quakes",
+   "device": "desktop",
+   "theme": "light",
+   "rules_passed": 29,
+   "violations": []
+  },
+  {
+   "page": "fx",
+   "device": "desktop",
+   "theme": "light",
+   "rules_passed": 29,
+   "violations": []
+  },
+  {
+   "page": "air",
+   "device": "desktop",
+   "theme": "light",
+   "rules_passed": 31,
+   "violations": []
+  },
+  {
+   "page": "sources",
+   "device": "desktop",
+   "theme": "light",
+   "rules_passed": 21,
+   "violations": []
+  },
+  {
+   "page": "api",
+   "device": "desktop",
+   "theme": "light",
+   "rules_passed": 25,
+   "violations": []
+  },
+  {
+   "page": "overview",
+   "device": "desktop",
+   "theme": "dark",
+   "rules_passed": 24,
+   "violations": []
+  },
+  {
+   "page": "quakes",
+   "device": "desktop",
+   "theme": "dark",
+   "rules_passed": 29,
+   "violations": []
+  },
+  {
+   "page": "fx",
+   "device": "desktop",
+   "theme": "dark",
+   "rules_passed": 29,
+   "violations": []
+  },
+  {
+   "page": "air",
+   "device": "desktop",
+   "theme": "dark",
+   "rules_passed": 31,
+   "violations": []
+  },
+  {
+   "page": "sources",
+   "device": "desktop",
+   "theme": "dark",
+   "rules_passed": 21,
+   "violations": []
+  },
+  {
+   "page": "api",
+   "device": "desktop",
+   "theme": "dark",
+   "rules_passed": 25,
+   "violations": []
+  }
+ ]
+}

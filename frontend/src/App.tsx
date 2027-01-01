@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 
 import { Layout, PageHeader } from "./components/Layout";
@@ -30,7 +30,14 @@ function useRouteAnnouncements() {
     const key = TITLES[pathname];
     document.title = key ? `${t(key)} · ${t("app.name")}` : t("app.name");
   }, [pathname, t]);
+  // On navigation only, not on the first load: there the skip link and the navigation
+  // must come first when a keyboard user presses Tab.
+  // Comparing with the previous path, rather than a first-render flag, also holds when
+  // StrictMode runs the effect twice.
+  const previous = useRef(pathname);
   useEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
     document.getElementById("main")?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname]);

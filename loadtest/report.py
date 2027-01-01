@@ -7,6 +7,8 @@ import csv
 import json
 import os
 import platform
+import re
+import statistics
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,12 +22,27 @@ MODES = [
 ]
 
 
-def load(mode: str) -> tuple[dict[str, dict[str, str]], dict]:
-    with open(RESULTS / f"{mode}_stats.csv", newline="") as handle:
-        rows = {row["Name"]: row for row in csv.DictReader(handle)}
+def rows_of(stem: str) -> dict[str, dict[str, str]]:
+    with open(RESULTS / f"{stem}_stats.csv", newline="") as handle:
+        return {row["Name"]: row for row in csv.DictReader(handle)}
+
+
+def cache_of(mode: str) -> dict:
     cache_file = RESULTS / f"{mode}_cache.json"
-    cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
-    return rows, cache
+    return json.loads(cache_file.read_text()) if cache_file.exists() else {}
+
+
+def rounds_of(mode: str) -> list[dict[str, dict[str, str]]]:
+    """Every round of a scenario, in order."""
+    paths = RESULTS.glob(f"{mode}-r*_stats.csv")
+    number_of = lambda p: int(re.search(r"-r(\d+)_stats", p.name).group(1))  # noqa: E731
+    return [rows_of(p.name.removesuffix("_stats.csv")) for p in sorted(paths, key=number_of)]
+
+
+def median_round(rounds: list[dict[str, dict[str, str]]]) -> dict[str, dict[str, str]]:
+    """The round with the median throughput: its p50, p95 and p99 come from one run."""
+    ranked = sorted(rounds, key=lambda rows: number(rows["Aggregated"], "Requests/s"))
+    return ranked[len(ranked) // 2]
 
 
 def number(row: dict[str, str], column: str) -> float:
@@ -80,11 +97,13 @@ def bar_chart(data: list[tuple[str, float, float, float]]) -> str:
 
 
 def main() -> None:
-    loaded = {mode: load(mode) for mode, *_ in MODES}
+    rounds = {mode: rounds_of(mode) for mode, *_ in MODES}
+    loaded = {mode: (median_round(rounds[mode]), cache_of(mode)) for mode, *_ in MODES}
+    count = len(rounds["no-cache"])
     users, duration = os.environ.get("USERS", "?"), os.environ.get("DURATION", "?")
     workers = os.environ.get("API_WORKERS", "?")
     single = {
-        mode: load(f"{mode}-single")[0].get("Aggregated", {})
+        mode: rows_of(f"{mode}-single").get("Aggregated", {})
         for mode, *_ in MODES
         if (RESULTS / f"{mode}-single_stats.csv").exists()
     }
@@ -106,7 +125,9 @@ def main() -> None:
         "",
         f"Measured {datetime.now(UTC):%Y-%m-%d} with Locust against {workers} API processes: "
         f"{users} concurrent clients "
-        f"sending requests back to back for {duration} per scenario, after a 15 s warm-up. "
+        f"sending requests back to back for {duration} per scenario, after a 15 s warm-up, "
+        f"in {count} rounds. Each figure below is from the round with the median throughput; "
+        "the spread between rounds is in the last table. "
         "The workload mixes the requests the web app makes (latest and filtered "
         "earthquakes, radius searches, exchange rates and history, air quality stations).",
         "",
@@ -166,6 +187,26 @@ def main() -> None:
 
     lines += [
         "",
+        "## Between rounds",
+        "",
+        "The scenarios took turns within each round, so a slow moment on the machine hit all "
+        "three. Mean ± standard deviation over the rounds:",
+        "",
+        "| Scenario | Requests/s per round | Requests/s | p95 per round | p95 |",
+        "|---|---|---:|---|---:|",
+    ]
+    for mode, label, _ in MODES:
+        rps = [number(rows["Aggregated"], "Requests/s") for rows in rounds[mode]]
+        p95 = [number(rows["Aggregated"], "95%") for rows in rounds[mode]]
+        spread = lambda v: statistics.stdev(v) if len(v) > 1 else 0.0  # noqa: E731
+        lines.append(
+            f"| {label} | {', '.join(f'{v:,.0f}' for v in rps)} | "
+            f"{statistics.mean(rps):,.0f} ± {spread(rps):,.0f} | "
+            f"{', '.join(f'{v:.0f}' for v in p95)} ms | "
+            f"{statistics.mean(p95):.0f} ± {spread(p95):.0f} ms |"
+        )
+    lines += [
+        "",
         "## How to read this",
         "",
         "- *Redis hits* counts `X-Cache: HIT` and `STALE` responses; *nginx hits* counts "
@@ -180,8 +221,8 @@ def main() -> None:
         "(`API_WORKERS`). Absolute "
         "numbers depend on the machine; the ratios between scenarios are the point.",
         "",
-        "Reproduce with `loadtest/run.sh` (`USERS=100 DURATION=120s loadtest/run.sh` for a "
-        "longer run).",
+        "Reproduce with `loadtest/run.sh` (`USERS=100 DURATION=120s ROUNDS=5 loadtest/run.sh` "
+        "for a longer run).",
         "",
     ]
 

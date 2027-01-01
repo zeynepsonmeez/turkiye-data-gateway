@@ -48,8 +48,10 @@ The installer stops at the first problem it finds and says what to fix. It takes
    enables cron where the server lacks it, and takes a test backup at once, so a broken
    backup shows up now rather than at 03:30.
 9. **Runs `deploy/smoke.sh`:** health, the web app, every data endpoint, error format,
-   security headers, the host allow-list, the HTTP→HTTPS redirect, HSTS, that TLS 1.1 is
-   refused, and that the worker and the scheduler are running.
+   security headers, the host allow-list, that cached answers carry no per-client rate
+   limit headers, that a forged `X-Forwarded-For` changes nothing, the HTTP→HTTPS
+   redirect, HSTS, that TLS 1.1 is refused, and that the worker and the scheduler are
+   running.
 
 ### TLS modes
 

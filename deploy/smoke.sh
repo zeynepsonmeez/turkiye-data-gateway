@@ -62,7 +62,7 @@ echo "Checking $URL"
 
 check "liveness" /health/live 200
 check "readiness (database and Redis)" /health/ready 200
-check "web app" / 200 "^content-security-policy: default-src 'self'" "^x-content-type-options: nosniff" "^x-frame-options: DENY"
+check "web app" / 200 "^content-security-policy: default-src 'self'" "^x-content-type-options: nosniff" "^x-frame-options: DENY" "^cross-origin-opener-policy: same-origin" "^cross-origin-resource-policy: same-origin"
 check "client routes fall back to the app" /quakes 200
 check "API reference" /docs 200
 check "data sources (live status, not cached)" /v1/meta/sources 200 "^content-type: application/json"
@@ -72,6 +72,29 @@ check "air quality stations" /v1/air/stations 200
 check "unknown resource is a problem+json 404" /v1/quakes/999999999999 404 "^content-type: application/problem\+json"
 check "account needs a session" /v1/me 401 "^content-type: application/problem\+json"
 check "no server version" / 200 "^server: nginx\s*$"
+
+# Anonymous answers can come from the shared micro-cache, so they must not carry one
+# client's RateLimit-* headers to the next (S-10).
+if "${CURL[@]}" -o /dev/null -D - "$URL/v1/quakes?limit=1" 2>/dev/null | tr -d '\r' \
+    | grep -qi '^ratelimit-remaining:'; then
+    flunk "an anonymous, cacheable answer carries RateLimit-Remaining"
+else
+    pass "anonymous, cacheable answers carry no per-client rate limit headers"
+fi
+
+# A client must not choose the address it is rate-limited as (S-02): two requests with
+# different forged X-Forwarded-For headers must draw on the same counter.
+remaining() {
+    "${CURL[@]}" -o /dev/null -D - -H "X-Forwarded-For: $1" "$URL/v1/me" 2>/dev/null \
+        | tr -d '\r' | sed -n 's/^ratelimit-remaining: *//Ip' | head -n 1
+}
+first=$(remaining 203.0.113.1)
+second=$(remaining 198.51.100.2)
+if [ -n "$first" ] && [ -n "$second" ] && [ "$second" -lt "$first" ]; then
+    pass "a forged X-Forwarded-For does not change the client's rate limit"
+else
+    flunk "a forged X-Forwarded-For got its own rate limit (remaining $first, then $second)"
+fi
 
 # On the server itself: ingestion runs in the worker and the scheduler. If either is down,
 # every page still answers, but the data silently goes stale.

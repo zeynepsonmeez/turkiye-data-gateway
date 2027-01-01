@@ -39,7 +39,8 @@
   --border-strong: #cfcbc0;
   --text: #1c1b19;
   --text-2: #57544c;
-  --text-3: #75716a;
+  /* 4.5:1 or more on every light surface (WCAG AA for small text); #75716a was 4.49. */
+  --text-3: #6b675f;
   --accent: #1d4ed8;
   --accent-text: #ffffff;
   --focus: #1d4ed8;

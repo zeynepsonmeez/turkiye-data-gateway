@@ -17,12 +17,12 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 
 ## Highlights
 
-- **17× the throughput, 23× lower p95 latency** with the Redis cache and the nginx micro-cache, measured with Locust against the uncached API ([PERFORMANCE.md](docs/PERFORMANCE.md)).
+- **16× the throughput, 22× lower p95 latency** with the Redis cache and the nginx micro-cache, measured with Locust against the uncached API in three rounds ([PERFORMANCE.md](docs/PERFORMANCE.md)).
 - **A cache that does not serve old data as current.** Ingestion invalidates by versioned namespaces, concurrent misses share one query (stampede lock), and expired entries are served while a single background refresh runs.
 - **Security and reliability reviewed in four rounds:** 31 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
 - **Least privilege throughout.** Non-root containers, a database role that can change rows but not the schema, quotas per account, and nginx that answers only its own host name.
 - **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04, with certificates from Let's Encrypt's test CA; the production server follows at delivery ([DEPLOY.md](docs/DEPLOY.md)).
-- **331 backend and 43 frontend tests** (as pytest and Vitest count them, each case of a parameterised test included), and CI that scans every deployed image and fails on a critical vulnerability.
+- **331 backend and 54 frontend tests** (as pytest and Vitest count them, each case of a parameterised test included), and CI that scans every deployed image and fails on a critical vulnerability.
 
 ## Contents
 
@@ -175,17 +175,17 @@ Every endpoint, parameter and error response is in the OpenAPI schema at `/docs`
 
 ## Performance
 
-Locust, 50 concurrent clients, 2 API processes, with the mix of requests the web app makes ([details and method](docs/PERFORMANCE.md)):
+Locust, 50 concurrent clients, 2 API processes, with the mix of requests the web app makes, in three rounds; the figures are from the round with the median throughput ([details, method and the spread between rounds](docs/PERFORMANCE.md)):
 
 ![Latency and throughput per scenario](docs/images/loadtest.svg)
 
 | Scenario | p50 | p95 | Requests/s |
 |---|---:|---:|---:|
-| No cache | 320 ms | 460 ms | 153 |
-| Redis response cache | 100 ms | 160 ms | 454 |
-| Redis + nginx micro-cache | 9 ms | 20 ms | 2,607 |
+| No cache | 370 ms | 550 ms | 131 |
+| Redis response cache | 120 ms | 230 ms | 369 |
+| Redis + nginx micro-cache | 11 ms | 25 ms | 2,142 |
 
-No request failed in any scenario. With one API process instead of two, Redis's gain fell from 3× to 1.7×: the bottleneck was the Python process, not the database. That is why `API_WORKERS` is a setting.
+No request failed in any scenario. Across the three rounds the standard deviation of throughput stayed within 20 % of the mean (9 % with a cache), and the ratios held. In an earlier run with one API process instead of two, Redis's gain fell from 3× to 1.7×: the bottleneck was the Python process, not the database. That is why `API_WORKERS` is a setting.
 
 ## Security
 
@@ -213,7 +213,8 @@ What was verified, and on which version:
 | Scans: ZAP, sqlmap, Trivy, Gitleaks, Bandit, pip-audit, npm audit, BOLA check | `27b7bf5` | [SUMMARY.md](docs/security-evidence/SUMMARY.md) |
 | Attack scenarios | `392e848` | [scenarios.txt](docs/security-evidence/scenarios.txt) |
 | Deployment rehearsal on a clean Ubuntu 24.04 | `b337dc1` | [DEPLOY.md](docs/DEPLOY.md) |
-| Load test | 31 December 2026 | [PERFORMANCE.md](docs/PERFORMANCE.md) |
+| Load test, three rounds | 1 January 2027 | [PERFORMANCE.md](docs/PERFORMANCE.md) |
+| Accessibility audit (axe-core, WCAG 2.1 AA) and keyboard check | `a9140e4` | [docs/accessibility/](docs/accessibility/) |
 
 The commits after the scans changed the example-password check (S-31), pinned the base images to digests (S-32) and edited documentation; CI ran the full test suite and the image scans on each of them.
 
@@ -229,7 +230,7 @@ React, TypeScript and Vite. It has maps (MapLibre with OpenFreeMap tiles, no API
   </tr>
 </table>
 
-`tools/ui_check.py` opens every page in Chromium at 360 and 1280 px, in both themes. It fails on horizontal scrolling or any console error, and saves the screenshots in [docs/screenshots/](docs/screenshots/).
+`tools/ui_check.py` opens every page in Chromium at 360 and 1280 px, in both themes. It fails on horizontal scrolling or any console error, and saves the screenshots in [docs/screenshots/](docs/screenshots/). It also runs axe-core against WCAG 2.1 A and AA on each of those 24 views and fails on a serious or critical violation (none remain; results in [docs/accessibility/](docs/accessibility/)), and checks that the first Tab reaches the skip link.
 
 ## Running on a server
 

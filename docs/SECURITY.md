@@ -9,7 +9,7 @@
 | Environment | The full stack from `docker-compose.yml` on Docker Desktop 29 (Windows 11, WSL 2); the deployment path from `deploy/install.sh` on a clean Ubuntu 24.04 system |
 | Test accounts | Created fresh by every run (`scan-a-…@example.com`, `scan-b-…@example.com`, random passwords), never reused |
 | Rules of engagement | Only the local stack was attacked. The upstream sources (AFAD, TCMB, İBB) and any third-party service were out of bounds. |
-| Automated tests | 331 backend tests, 169 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 43 frontend tests; all pass in CI |
+| Automated tests | 331 backend tests, 169 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 54 frontend tests; all pass in CI |
 
 The three most important results:
 
@@ -66,39 +66,41 @@ From `security/run.sh`, which regenerates [`SUMMARY.md`](security-evidence/SUMMA
 
 Informational findings are hardening with no direct exploit.
 
-| ID | Severity | Finding | Fixed in |
-|---|---|---|---|
-| S-01 | Medium | Account lockout could be bypassed by parallel guesses | `7dfcadb`, `9dd573b` |
-| S-02 | High | IP rate limits could be bypassed with a forged `X-Forwarded-For` | `f749bda` |
-| S-03 | High | 299 fixable high or critical vulnerabilities in the images | `da6e327`, `e86133f` |
-| S-04 | Low | Validation errors echoed the submitted values, passwords included | `6fbef10` |
-| S-05 | Low | The API key cap could be exceeded by parallel requests | `7dfcadb` |
-| S-06 | Low | Failed API key checks were not rate-limited in the application | `1fd7008` |
-| S-07 | Medium | `/docs` loaded Swagger UI without integrity checks, then allowed the whole CDN | `7a4c7fe`, `4b0b1f0` |
-| S-08 | Low | Vulnerable development dependencies | `5dff2cd` |
-| S-09 | Info | `Retry-After` too short; refused requests counted | `1fd7008` |
-| S-10 | Low | The shared micro-cache served one client's `RateLimit-*` headers to others | `e97ea2b` |
-| S-11 | Info | No `Cross-Origin-Opener-Policy` or `Cross-Origin-Resource-Policy` | `2b08ac8` |
-| S-13 | Medium | API quotas belonged to keys, so more keys or a new key meant more quota | `ddb910e` |
-| S-14 | Medium | Memory pressure could evict rate limit counters, the task queue and cache versions | `9aaf19b` |
-| S-15 | Medium | The application connected to the database as a superuser | `089f63f` |
-| S-16 | Low | The account endpoints had no application rate limit | `8748ec8` |
-| S-17 | Low | Production started with example passwords | `6b16f4d` |
-| S-18 | Low | The nginx master process ran as root | `55b84fa`, `60d2a2a` |
-| S-19 | Low | nginx answered any `Host` header | `5fa19d6` |
-| S-20 | Low | IPv6 clients could use a new address for every request | `4844905` |
-| S-21 | Low | The API key list grew without bound | `dd61e1c` |
-| S-22 | Low | npm install scripts ran, and Python dependencies were not pinned | `8d614f3`, `031a1d2` |
-| S-23 | Low | Login timing revealed whether an e-mail address has an account | `b22980d` |
-| S-24 | High | A base image change brought back critical vulnerabilities (caught by CI before merge) | `60d2a2a`, `848ee12` |
-| S-25 | Medium | A restore reset the cache versions and kept the old cache entries | `cfff319` |
-| S-26 | Low | Stampede protection gave up after two seconds | `4d9296d` |
-| S-27 | Low | CI ran scanners and actions from movable tags, while this report said they were pinned | `833f779` |
-| S-28 | Low | A source response with no valid records was recorded as a healthy run | `5f1041e` |
-| S-29 | Low | Unexpected errors during ingestion did not count as source failures | `e399abe` |
-| S-30 | Low | Nothing kept database backups out of git | `f3de397` |
-| S-31 | Low | The example-password check did not look at the password variables themselves | `11e2bdf` |
-| S-32 | Low | Base images were identified by tag only | `d086f26` |
+| ID | Severity | Finding | Fixed in | Kept fixed by |
+|---|---|---|---|---|
+| S-01 | Medium | Account lockout could be bypassed by parallel guesses | `7dfcadb`, `9dd573b` | CI: `test_parallel_wrong_passwords_lock_the_account`, `test_a_lock_set_while_the_password_is_verified_is_kept` |
+| S-02 | High | IP rate limits could be bypassed with a forged `X-Forwarded-For` | `f749bda` | Every install: `deploy/smoke.sh` (forged header) |
+| S-03 | High | 299 fixable high or critical vulnerabilities in the images | `da6e327`, `e86133f` | CI: Trivy on every image |
+| S-04 | Low | Validation errors echoed the submitted values, passwords included | `6fbef10` | CI: `test_validation_errors_list_fields_without_echoing_values` |
+| S-05 | Low | The API key cap could be exceeded by parallel requests | `7dfcadb` | CI: `test_parallel_key_creation_respects_the_cap` |
+| S-06 | Low | Failed API key checks were not rate-limited in the application | `1fd7008` | CI: `test_invalid_api_keys_are_rate_limited_per_ip` |
+| S-07 | Medium | `/docs` loaded Swagger UI without integrity checks, then allowed the whole CDN | `7a4c7fe`, `4b0b1f0` | CI: `test_docs_csp_allows_the_two_files_not_the_whole_cdn` |
+| S-08 | Low | Vulnerable development dependencies | `5dff2cd` | CI: npm audit |
+| S-09 | Info | `Retry-After` too short; refused requests counted | `1fd7008` | CI: `test_retry_after_is_long_enough`, `test_refused_requests_do_not_count` |
+| S-10 | Low | The shared micro-cache served one client's `RateLimit-*` headers to others | `e97ea2b` | Every install: `deploy/smoke.sh` (no per-client headers on cached answers) |
+| S-11 | Info | No `Cross-Origin-Opener-Policy` or `Cross-Origin-Resource-Policy` | `2b08ac8` | Every install: `deploy/smoke.sh` (COOP, CORP) |
+| S-13 | Medium | API quotas belonged to keys, so more keys or a new key meant more quota | `ddb910e` | CI: `test_a_new_key_does_not_reset_the_quota`; script: quota scenario |
+| S-14 | Medium | Memory pressure could evict rate limit counters, the task queue and cache versions | `9aaf19b` | CI: `test_evicting_entries_never_brings_back_an_old_one`; script: memory pressure scenario |
+| S-15 | Medium | The application connected to the database as a superuser | `089f63f` | CI: `test_db_roles_integration.py` |
+| S-16 | Low | The account endpoints had no application rate limit | `8748ec8` | CI: `test_account_endpoints_are_rate_limited_per_ip` |
+| S-17 | Low | Production started with example passwords | `6b16f4d` | CI: `test_config.py`; script: example-secrets scenario |
+| S-18 | Low | The nginx master process ran as root | `55b84fa`, `60d2a2a` | Rehearsal: `ps` in the container, Let's Encrypt flow |
+| S-19 | Low | nginx answered any `Host` header | `5fa19d6` | Every install: `deploy/smoke.sh` (unknown host) |
+| S-20 | Low | IPv6 clients could use a new address for every request | `4844905` | CI: `test_ip_limits_count_ipv6_per_64` |
+| S-21 | Low | The API key list grew without bound | `dd61e1c` | CI: `test_the_key_list_stays_bounded` |
+| S-22 | Low | npm install scripts ran, and Python dependencies were not pinned | `8d614f3`, `031a1d2` | CI: lock files match `pyproject.toml`; build with `--ignore-scripts` |
+| S-23 | Low | Login timing revealed whether an e-mail address has an account | `b22980d` | Script: login timing scenario |
+| S-24 | High | A base image change brought back critical vulnerabilities (caught by CI before merge) | `60d2a2a`, `848ee12` | CI: Trivy on every image |
+| S-25 | Medium | A restore reset the cache versions and kept the old cache entries | `cfff319` | Once, live (entries before and after a restore) |
+| S-26 | Low | Stampede protection gave up after two seconds | `4d9296d` | CI: `test_waits_for_a_computation_slower_than_two_seconds` and three more; `test_concurrent_misses_compute_once` |
+| S-27 | Low | CI ran scanners and actions from movable tags, while this report said they were pinned | `833f779` | CI: the workflow itself (no movable reference left) |
+| S-28 | Low | A source response with no valid records was recorded as a healthy run | `5f1041e` | CI: `test_a_bulletin_without_valid_currencies_fails` and two more |
+| S-29 | Low | Unexpected errors during ingestion did not count as source failures | `e399abe` | CI: `test_an_unexpected_error_while_storing_counts_as_a_failure` |
+| S-30 | Low | Nothing kept database backups out of git | `f3de397` | `.gitignore`; Gitleaks in CI |
+| S-31 | Low | The example-password check did not look at the password variables themselves | `11e2bdf` | CI: `test_production_refuses_an_example_password_variable` |
+| S-32 | Low | Base images were identified by tag only | `d086f26` | CI: every image builds from its pinned digest |
+
+Of the 31 fixes, 24 are checked again by CI on every push, 4 by `deploy/smoke.sh` on every installation and 1 by a scenario script (`security/scenarios.sh`). Two were verified once and are not re-checked automatically: S-18 (nginx running unprivileged, seen in the rehearsal) and S-25 (the restore, tested live).
 
 S-12 of the first version of this report was a test isolation problem, not a vulnerability. It is listed with the operational issues at the end of this section.
 
