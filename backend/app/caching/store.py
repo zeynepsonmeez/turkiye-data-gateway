@@ -63,8 +63,8 @@ def etag_of(body: bytes) -> str:
 
 
 class ResponseCache:
+    # How long one computation may hold an entry's lock, and so how long others wait.
     LOCK_SECONDS = 10
-    WAIT_SECONDS = 2.0
     POLL_SECONDS = 0.05
 
     def __init__(
@@ -125,18 +125,34 @@ class ResponseCache:
     # -- internals ------------------------------------------------------------------------
 
     def _fill(self, key: str, policy: CachePolicy, compute: Compute) -> CachedBody:
-        lock = self._try_lock(key)
-        if lock is not None:
-            try:
-                body = compute()
-                self._write(key, policy, body)
-                return CachedBody(body, etag_of(body), "miss", policy.fresh_seconds)
-            finally:
-                self._release(lock)
-
-        # Someone else is computing this entry; wait for it rather than piling on.
-        deadline = self.clock() + self.WAIT_SECONDS
-        while self.clock() < deadline:
+        # One request computes; the others wait for its entry for as long as its lock can
+        # live, not for a fixed short time: a query slower than that would otherwise be
+        # run by every waiter at once, the stampede this is meant to prevent. Each round
+        # tries the lock again, so if the holder fails without writing, one waiter takes
+        # over instead of all of them.
+        deadline = self.clock() + self.LOCK_SECONDS
+        while True:
+            lock = self._try_lock(key)
+            if lock is not None:
+                try:
+                    # The previous holder may have written the entry and released the
+                    # lock just before we took it; use that rather than computing again.
+                    try:
+                        entry = self._read(key)
+                    except RedisError:
+                        entry = None
+                    if entry:
+                        now = self.clock()
+                        return CachedBody(
+                            entry.body, entry.etag, "hit", max(0, int(entry.fresh_until - now))
+                        )
+                    body = compute()
+                    self._write(key, policy, body)
+                    return CachedBody(body, etag_of(body), "miss", policy.fresh_seconds)
+                finally:
+                    self._release(lock)
+            if self.clock() >= deadline:
+                break
             self.sleep(self.POLL_SECONDS)
             try:
                 entry = self._read(key)
@@ -148,6 +164,7 @@ class ResponseCache:
                     entry.body, entry.etag, "hit", max(0, int(entry.fresh_until - now))
                 )
 
+        # The holder outlived its lock, or Redis failed while waiting: compute directly.
         body = compute()
         self._write(key, policy, body)
         return CachedBody(body, etag_of(body), "miss", policy.fresh_seconds)

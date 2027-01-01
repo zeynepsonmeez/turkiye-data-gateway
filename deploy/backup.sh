@@ -14,6 +14,14 @@ KEEP="${KEEP:-14}"
 
 mkdir -p backups
 chmod 700 backups
+
+# One backup or restore at a time: the nightly run must not dump the database while a
+# restore is replacing it. restore.sh holds the lock itself and sets BACKUP_LOCK_HELD.
+if [ -z "${BACKUP_LOCK_HELD:-}" ] && command -v flock >/dev/null; then
+    exec 9> backups/.lock
+    flock -n 9 || { echo "another backup or restore is running" >&2; exit 1; }
+fi
+
 file="backups/gateway-$(date -u +%Y%m%dT%H%M%SZ).dump"
 
 # Custom format: compressed, and pg_restore can restore all of it or single tables.

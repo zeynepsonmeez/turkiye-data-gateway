@@ -1,0 +1,28 @@
+# Versions are pinned (images to a release line, actions to a commit, tools and packages
+# exactly); Dependabot proposes the updates, so pinned does not mean left behind.
+# Python packages are pinned in backend/requirements*.lock and updated with backend/lock.sh;
+# pip-audit in CI flags any of them with a known vulnerability.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /nginx
+      - /docker/db
+      - /docker/redis
+      - /docker/certbot
+      - /tools
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      # One pull request for all minor and patch updates, instead of one per package.
+      minor-and-patch:
+        update-types: [minor, patch]

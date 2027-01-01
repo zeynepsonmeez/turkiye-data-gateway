@@ -9,3 +9,6 @@ dist/
 build/
 *.egg-info/
 celerybeat-schedule*
+
+# Database dumps from deploy/backup.sh: user accounts and password hashes, never committed.
+backups/

@@ -6,7 +6,7 @@ on:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgis:
         image: postgis/postgis:17-3.6
@@ -34,8 +34,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
           python-version: "3.13"
           cache: pip
@@ -46,13 +46,13 @@ jobs:
       - run: pytest -q
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
         with:
           node-version: "24"
           cache: npm
@@ -67,9 +67,9 @@ jobs:
   # configuration, so the configuration is checked inside it. Trivy fails the build on
   # a fixable critical vulnerability; reviewed exceptions live in .trivyignore.
   images:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
       - run: cp .env.example .env
       - run: docker compose build
       - run: docker build -t turkiye-data-gateway-certbot docker/certbot
@@ -88,7 +88,7 @@ jobs:
             # gosu only drops privileges at start-up; see docs/SECURITY.md.
             [ "$image" = db ] && skip="--skip-files /usr/local/bin/gosu"
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-              -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:latest image \
+              -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:0.77.0 image \
               --quiet --exit-code 1 --severity CRITICAL --ignore-unfixed \
               --ignorefile /.trivyignore $skip "turkiye-data-gateway-$image"
           done
@@ -96,13 +96,13 @@ jobs:
   # Fast static checks on every push: leaked secrets anywhere in the history, insecure
   # patterns in the Python code, and dependencies with known vulnerabilities.
   security:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           fetch-depth: 0  # Gitleaks scans the whole history, not just this commit
       - name: Secrets in the git history (Gitleaks)
-        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest git /repo --no-banner --redact
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --no-banner --redact
       - name: Shell scripts (ShellCheck)
         run: >
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0 -x
@@ -113,15 +113,15 @@ jobs:
         run: |
           docker run --rm -v "$PWD/backend:/app" -w /app python:3.13-slim sh lock.sh
           git diff --exit-code -- backend/requirements.lock backend/requirements-dev.lock
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
           python-version: "3.13"
       - name: Python code (Bandit)
-        run: pip install "bandit>=1.8" && bandit -q -r backend/app
+        run: pip install "bandit==1.9.4" && bandit -q -r backend/app
       - name: Python dependencies (pip-audit)
         # Audits exactly what the images install: the hash-pinned lock file.
-        run: pip install "pip-audit>=2.7" && pip-audit --require-hashes -r backend/requirements.lock
-      - uses: actions/setup-node@v5
+        run: pip install "pip-audit==2.10.1" && pip-audit --require-hashes -r backend/requirements.lock
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
         with:
           node-version: "24"
       - name: JavaScript dependencies (npm audit)

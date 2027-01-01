@@ -136,5 +136,12 @@ def test_a_run_where_no_station_has_values_fails() -> None:
 
 
 def test_stations_without_any_readings_request_are_not_a_failure() -> None:
-    # An empty station list or a station list fetched alone is not an outage.
+    # A station list fetched without readings is not an outage.
     assert len(adapter().parse(IbbRaw(STATIONS, {})).records) == 3
+
+
+@pytest.mark.parametrize("stations", [b"[]", b'[{"Id": "not a station"}]'])
+def test_an_empty_or_invalid_station_list_fails(stations) -> None:
+    # Found in a third review: an empty list was stored as a successful run.
+    with pytest.raises(ParseError, match="no valid stations"):
+        adapter().parse(IbbRaw(stations, {}))

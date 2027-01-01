@@ -37,10 +37,11 @@ function useRouteAnnouncements() {
 }
 
 function NotFound() {
+  const { t } = usePreferences();
   return (
     <>
-      <PageHeader title="404" lead="This page does not exist." />
-      <Link to="/">←</Link>
+      <PageHeader title="404" lead={t("notFound.lead")} />
+      <Link to="/">← {t("notFound.home")}</Link>
     </>
   );
 }

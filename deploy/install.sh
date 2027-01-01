@@ -352,12 +352,31 @@ fi
 # --- 8. backups ---------------------------------------------------------------------
 
 step "Daily backups"
+# Minimal server images may come without cron; a schedule nothing reads is no backup.
+if ! command -v cron >/dev/null && ! command -v crond >/dev/null; then
+    case "$ID" in
+        ubuntu | debian) apt-get update -qq && apt-get install -y -qq cron >/dev/null ;;
+        *) warn "cron is not installed; install it, or backups will never run" ;;
+    esac
+fi
+systemctl enable --now cron >/dev/null 2>&1 || systemctl enable --now crond >/dev/null 2>&1 || true
 cat > /etc/cron.d/turkiye-data-gateway <<EOF
 # Written by deploy/install.sh: database backup every night at 03:30.
 30 3 * * * root $ROOT/deploy/backup.sh >> /var/log/turkiye-data-gateway-backup.log 2>&1
 EOF
 chmod 644 /etc/cron.d/turkiye-data-gateway
-ok "03:30 every night into $ROOT/backups (last 14 kept)"
+if systemctl is-active --quiet cron 2>/dev/null || systemctl is-active --quiet crond 2>/dev/null; then
+    ok "03:30 every night into $ROOT/backups (last 14 kept); cron is running"
+else
+    warn "cron is not running, so the nightly backup will not run: systemctl enable --now cron"
+fi
+# Prove now that a backup works, rather than at 03:30 when no one is watching.
+if "$ROOT/deploy/backup.sh" >/dev/null; then
+    # shellcheck disable=SC2012  # our own timestamped names, without spaces
+    ok "a test backup succeeded: $(ls -1t "$ROOT"/backups/gateway-*.dump | head -n 1)"
+else
+    warn "the test backup failed; run deploy/backup.sh to see why"
+fi
 
 # --- 9. checks ----------------------------------------------------------------------
 

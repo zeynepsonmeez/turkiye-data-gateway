@@ -29,6 +29,17 @@ class RunResult:
         return asdict(self)
 
 
+def _record_failure(session: Session, name: str, now: datetime, error: str) -> int:
+    """Undo the run's writes and count the failure; returns the failures in a row."""
+    session.rollback()
+    status = session.get(SourceStatus, name) or SourceStatus(source=name)
+    session.add(status)
+    status.last_attempt_at = now
+    circuit.record_failure(status, now, error)
+    session.commit()
+    return status.consecutive_failures
+
+
 def run_source(
     name: str,
     session_factory: sessionmaker[Session],
@@ -56,13 +67,15 @@ def run_source(
             parsed = adapter.parse(raw)
             changed = adapter.store(session, parsed.records)
         except (FetchError, ParseError) as exc:
-            session.rollback()
-            status = session.get(SourceStatus, name) or SourceStatus(source=name)
-            session.add(status)
-            status.last_attempt_at = now
-            circuit.record_failure(status, now, str(exc))
-            session.commit()
-            log.warning("%s failed (%d in a row): %s", name, status.consecutive_failures, exc)
+            failures = _record_failure(session, name, now, str(exc))
+            log.warning("%s failed (%d in a row): %s", name, failures, exc)
+            return RunResult(name, "failed")
+        except Exception as exc:
+            # A bug or a database error while storing: still an outage of this source, so
+            # it counts towards the circuit and shows in source health. Only the type is
+            # stored; the message can hold SQL and data, and goes to the log instead.
+            failures = _record_failure(session, name, now, f"unexpected {type(exc).__name__}")
+            log.exception("%s failed unexpectedly (%d in a row)", name, failures)
             return RunResult(name, "failed")
 
         circuit.record_success(status, now, len(parsed.records))

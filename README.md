@@ -19,14 +19,14 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 
 - **17× the throughput, 23× lower p95 latency** with the Redis cache and the nginx micro-cache, measured with Locust against the uncached API ([PERFORMANCE.md](docs/PERFORMANCE.md)).
 - **A cache that is never stale by mistake.** Writes invalidate by versioned namespaces, concurrent misses share one query (stampede lock), and expired entries are served while a single background refresh runs.
-- **Security assessed in two rounds:** 23 findings, all fixed with regression tests; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
+- **Security and reliability reviewed in three rounds:** 29 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
 - **Least privilege throughout.** Non-root containers, a database role that can change rows but not the schema, quotas per account, and nginx that answers only its own host name.
 - **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04 ([DEPLOY.md](docs/DEPLOY.md)).
-- **318 backend and 39 frontend tests**, and CI that scans every deployed image and fails on a critical vulnerability.
+- **328 backend and 43 frontend tests**, and CI that scans every deployed image and fails on a critical vulnerability.
 
 ## Contents
 
-[What it serves](#what-it-serves) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#api) · [Design decisions](#design-decisions) · [Performance](#performance) · [Security](#security) · [Web app](#web-app) · [Running on a server](#running-on-a-server) · [Development](#development) · [Project structure](#project-structure) · [Roadmap](#roadmap) · [Data sources](#data-sources-and-attribution)
+[What it serves](#what-it-serves) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#api) · [Design decisions](#design-decisions) · [Performance](#performance) · [Security](#security) · [Web app](#web-app) · [Running on a server](#running-on-a-server) · [Development](#development) · [Project structure](#project-structure) · [Roadmap](#roadmap) · [AI Assistance](#ai-assistance) · [Data sources](#data-sources-and-attribution)
 
 ## What it serves
 
@@ -166,7 +166,7 @@ The assessment is in [docs/SECURITY.md](docs/SECURITY.md), with the raw, redacte
 
 | Check | Result |
 |---|---|
-| Findings | 23: 3 high, 5 medium, 13 low, 2 informational; all fixed, each with a regression test or a repeatable check |
+| Findings | 29: 3 high, 6 medium, 18 low, 2 informational; all fixed, each with a regression test or a repeatable check |
 | OWASP ZAP, anonymous and signed in | no High or Medium alerts |
 | sqlmap, 24 parameters in 7 endpoints | none injectable |
 | Trivy, all five images | no fixable high or critical vulnerability, no exceptions |
@@ -245,7 +245,7 @@ docs/           architecture, deployment, performance, security, data sources
 
 ## Roadmap
 
-Done: ingestion from AFAD, TCMB and İBB; the cache layers; accounts, keys and quotas; the web app; load tests; two security rounds; deployment.
+Done: ingestion from AFAD, TCMB and İBB; the cache layers; accounts, keys and quotas; the web app; load tests; three review rounds; deployment.
 
 Planned:
 
@@ -254,6 +254,10 @@ Planned:
 - **A GraphQL endpoint** for combined queries, with depth and cost limits and persisted queries.
 - **Fuel prices,** once an official, documented source exists. The only one found so far is an undocumented company endpoint ([SOURCES.md](docs/SOURCES.md)).
 - **Earthquake alerts** by webhook, multi-factor authentication, and a security audit log.
+
+## AI Assistance
+
+Claude Opus 5.5 (Anthropic) was used throughout this project as a coding and writing assistant. It wrote most of the code and suggested several of the checks; I set the requirements and scope, decided on each design choice, ran the tests, scans and deployment, and checked every result. I take responsibility for all content in this repository.
 
 ## Data sources and attribution
 

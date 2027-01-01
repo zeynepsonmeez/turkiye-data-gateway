@@ -34,6 +34,31 @@ VIEWPORTS = {"phone": (360, 780), "desktop": (1280, 860)}
 THEMES = ("light", "dark")
 
 
+def check_missing_page_chunk(browser) -> list[str]:
+    """After a redeploy, an open tab asks for a page chunk that no longer exists.
+
+    The page area must offer a reload, and the header must stay: not a blank screen.
+    """
+    context = browser.new_context(locale=LOCALE)
+    page = context.new_page()
+    page.route("**/assets/Quakes-*.js", lambda route: route.abort())
+    page.goto(BASE + "/quakes", wait_until="networkidle")
+    alert = page.get_by_role("alert")
+    problems = []
+    try:
+        alert.wait_for(timeout=5000)
+        if not alert.get_by_role("button").is_visible():
+            problems.append("no reload button")
+    except Exception:
+        problems.append("no error message, the page area stayed empty")
+    if not page.get_by_role("navigation").is_visible():
+        problems.append("the navigation disappeared")
+    context.close()
+    status = "FAIL" if problems else "pass"
+    print(f"{status}  missing page chunk (after a redeploy)  {'; '.join(problems)}")
+    return [f"missing chunk: {p}" for p in problems]
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     failures = []
@@ -72,6 +97,7 @@ def main() -> None:
                     print(f"{status}  {name:9} {device:7} {theme:5}  {'; '.join(problems)}")
                     failures += [f"{name} {device} {theme}: {x}" for x in problems]
                 context.close()
+        failures += check_missing_page_chunk(browser)
         browser.close()
     print(f"\n{len(failures)} problem(s); screenshots in {OUT}/")
     sys.exit(1 if failures else 0)

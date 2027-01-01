@@ -1,6 +1,6 @@
 # Security scan summary
 
-Generated 2027-01-01 03:06 UTC by `security/run.sh`.
+Generated 2027-01-01 18:40 UTC by `security/run.sh`.
 
 | Tool | Scope | Result |
 |---|---|---|
@@ -26,5 +26,5 @@ Generated 2027-01-01 03:06 UTC by `security/run.sh`.
 |---|---|---|---:|
 | api-scan | Low | Unexpected Content-Type was returned | 14 |
 | api-scan-signed-in | Low | Unexpected Content-Type was returned | 14 |
-| baseline | Low | Cross-Origin-Embedder-Policy Header Missing or Invalid | 3 |
+| baseline | Low | Cross-Origin-Embedder-Policy Header Missing or Invalid | 4 |
 | baseline | Low | Timestamp Disclosure - Unix | 1 |

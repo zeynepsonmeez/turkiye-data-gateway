@@ -264,6 +264,10 @@ class IbbAirQuality(SourceAdapter[StationReadings, IbbRaw]):
                 stations.append((station, station.coordinates()))
             except (ValidationError, ValueError):
                 rejected += 1
+        # Istanbul has dozens of stations; an empty or entirely invalid list means the
+        # format changed, not that the network was switched off.
+        if not stations:
+            raise ParseError(f"İBB listed no valid stations ({rejected} rejected)")
         return stations, rejected
 
     def _readings(self, raw: bytes) -> tuple[list[ReadingRecord], int]:

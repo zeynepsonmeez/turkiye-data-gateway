@@ -1,15 +1,15 @@
 # Security assessment
 
-**Result:** no known finding is open after the tests in section 1. The assessment found 23 issues: 3 high, 5 medium, 13 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
+**Result:** no known finding is open after the tests in section 1. The assessment, in three rounds of review, found 29 issues: 3 high, 6 medium, 18 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
 
 | | |
 |---|---|
-| Assessment period | 31 December 2026 – 1 January 2027 |
-| Tested commit | `721b218` (branch `feature/security-hardening`) for the scans; `869db5f`, which changes only this document, for the attack scenarios. The evidence in [`docs/security-evidence/`](security-evidence/) comes from these runs. |
+| Assessment period | 31 December 2026 – 1 January 2027, in three rounds of code review |
+| Tested commit | `27b7bf5` (branch `fix/third-review`), for the scans and the attack scenarios. The evidence in [`docs/security-evidence/`](security-evidence/) comes from these runs. |
 | Environment | The full stack from `docker-compose.yml` on Docker Desktop 29 (Windows 11, WSL 2); the deployment path from `deploy/install.sh` on a clean Ubuntu 24.04 system |
 | Test accounts | Created fresh by every run (`scan-a-…@example.com`, `scan-b-…@example.com`, random passwords), never reused |
 | Rules of engagement | Only the local stack was attacked. The upstream sources (AFAD, TCMB, İBB) and any third-party service were out of bounds. |
-| Automated tests | 318 backend tests, 166 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 39 frontend tests; all pass in CI |
+| Automated tests | 328 backend tests, 166 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 43 frontend tests; all pass in CI |
 
 The three most important results:
 
@@ -34,7 +34,7 @@ The three most important results:
 | SQL injection | sqlmap 1.10.12, level 3, risk 2 | Boolean, time-based, error-based and UNION injection in 24 parameters across 7 endpoints, including the login body and the signed-in key endpoints |
 | Authorisation | `security/accounts.py` | Live object-level authorisation checks between two accounts |
 | Attack scenarios | `security/scenarios.sh` | Quota reset, cache fragmentation, memory pressure, login timing, example secrets (section 4) |
-| Logic and concurrency | pytest; code review in two rounds | Authorisation, authentication, rate limits, and races under parallel requests |
+| Logic and concurrency | pytest; code review in three rounds | Authorisation, authentication, rate limits, and races under parallel requests |
 
 The dynamic scans run with the application's and nginx's rate limits lifted (`docker-compose.loadtest.yml`): throttled answers next to normal ones make scanners report injection that is not there (section 5). The signed-in scan leaves out logout, which would revoke the scan's own session. It counts only because the account endpoints answered it with 2xx while it ran: 11 times, including 9 keys created (`zap-signed-in-coverage.txt`). A scan answered only with 401 would have been discarded.
 
@@ -91,6 +91,12 @@ Informational findings are hardening with no direct exploit.
 | S-22 | Low | npm install scripts ran, and Python dependencies were not pinned | `8d614f3`, `031a1d2` |
 | S-23 | Low | Login timing revealed whether an e-mail address has an account | `b22980d` |
 | S-24 | High | A base image change brought back critical vulnerabilities (caught by CI before merge) | `60d2a2a`, `848ee12` |
+| S-25 | Medium | A restore reset the cache versions and kept the old cache entries | `cfff319` |
+| S-26 | Low | Stampede protection gave up after two seconds | `4d9296d` |
+| S-27 | Low | CI ran scanners and actions from movable tags, while this report said they were pinned | `833f779` |
+| S-28 | Low | A source response with no valid records was recorded as a healthy run | `5f1041e` |
+| S-29 | Low | Unexpected errors during ingestion did not count as source failures | `e399abe` |
+| S-30 | Low | Nothing kept database backups out of git | `f3de397` |
 
 S-12 of the first version of this report was a test isolation problem, not a vulnerability. It is listed with the operational issues at the end of this section.
 
@@ -201,7 +207,7 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **Verified:**
   - `test_a_lost_version_would_serve_old_entries_as_current` shows the failure.
   - `test_evicting_entries_never_brings_back_an_old_one` shows it cannot happen any more.
-  - The memory pressure scenario: with the cache 1 MB above its use, 3,000 distinct requests evicted 1,919 entries, every version stayed, and every request was answered.
+  - The memory pressure scenario: with the cache 1 MB above its use, 3,000 distinct requests evicted 1,910 entries, every version stayed, and every request was answered.
 
 ### S-15 The application connected as a database superuser · Medium
 
@@ -279,7 +285,7 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **Found by:** the timing scenario.
 - **Issue:** a wrong password for an existing account waited for the failed-login counter to be written; an unknown e-mail did not. Over 400 logins each, the medians were 62.0 and 59.4 ms, with a Mann-Whitney z of 6.47: a real difference.
 - **Fix:** the counter is written in a background task after the same 401 has been sent.
-- **Verified:** the same measurement on the tested commit gave 53.5 and 53.7 ms, z = −0.05, which is not distinguishable. The lockout tests pass unchanged.
+- **Verified:** the same measurement on the tested commit gave 59.5 and 59.1 ms, z = 0.74, which is not distinguishable. The lockout tests pass unchanged.
 - **Severity:** registration already reveals whether an address is registered (section 6), and login is limited to 10 per minute per IP, hence Low.
 
 ### S-24 A base image change brought back critical vulnerabilities · High, caught before merge
@@ -295,6 +301,58 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **Verified:** Trivy reports 0 fixable high or critical vulnerabilities in all five images, with no exceptions.
 - **Severity:** High, because it would have shipped. It never reached `main`: the gate did its job.
 
+### S-25 A restore reset the cache versions and kept the old entries · Medium
+
+- **Affected:** `deploy/restore.sh`.
+- **Found by:** the third code review, and worse than it reported.
+- **Issue:** the script predated the Redis split (S-14). It flushed `redis`, which now holds the cache versions, the rate limit counters and the task queue, and left `redis-cache` with every entry computed from the data being replaced. With the versions back at 0, entries written under old numbers could be served as current: the failure S-14 closed, reopened by a restore.
+- **Fix:** a restore flushes `redis-cache` only.
+- **Verified:** live. There were 5 cache entries before a restore and 0 after, with the versions (2 and 13) and the counters unchanged.
+- **Severity:** it serves wrong data, but only after an operator restores a backup, hence Medium.
+
+### S-26 Stampede protection gave up after two seconds · Low
+
+- **Affected:** the Redis response cache (`backend/app/caching/store.py`).
+- **Found by:** the third code review.
+- **Issue:** requests waiting for another request's computation gave up after a fixed 2 s and ran the query themselves. Every query here takes milliseconds, but a slow one would still have stampeded the database.
+- **Fix:**
+  - Waiters wait as long as the computing request's lock can live (10 s), and try the lock again each round, so if the holder fails without writing, one waiter takes over.
+  - Whoever takes the lock re-reads the entry first. Without that, a waiter that took the lock just after the holder released it computed again; the real-Redis test caught this.
+- **Verified:** four tests fail on the old code: a 5 s computation is waited for; a failed holder is replaced by one waiter at once; waiting ends only at the lock's lifetime; and 20 concurrent misses on a 3 s query against a real Redis compute once.
+
+### S-27 Scanners and actions were not pinned in CI · Low
+
+- **Found by:** the third code review.
+- **Issue:** `security/run.sh` pinned every tool, but CI ran Trivy and Gitleaks from `latest`, Bandit and pip-audit from open version ranges, and GitHub Actions from movable major tags; the certbot image installed an unbounded setuptools. This report claimed the scanners were pinned.
+- **Fix:**
+  - Actions are pinned to commit SHAs and the runner to `ubuntu-24.04`; every scanner and package is pinned to an exact version.
+  - Dependabot proposes updates to actions, base images and npm packages every week.
+  - Base images stay pinned to a release line, not a digest, on purpose (section 7, A03). This report now says so.
+- **Verified:** no movable reference is left in the workflow; CI passes.
+
+### S-28 An empty source response was recorded as a healthy run · Low
+
+- **Affected:** the AFAD, TCMB and İBB adapters.
+- **Found by:** the third code review, for TCMB and İBB; AFAD had the same gap.
+- **Issue:** a response that parsed but held no valid record was stored as a success. A format change would have shown as a healthy source while its data went stale.
+- **Fix:** a TCMB bulletin with no valid currency, an İBB station list with no valid station, or an AFAD two-day window with no valid event now fails, and counts towards the circuit breaker. None of these is empty in normal operation.
+- **Verified:** six tests, which fail on the old code. All three live sources still succeed.
+
+### S-29 Unexpected ingestion errors did not count as failures · Low
+
+- **Affected:** `backend/app/ingest/runner.py`.
+- **Found by:** the third code review.
+- **Issue:** only fetch and parse errors were recorded. A database error or a bug while storing escaped the runner, so the circuit breaker never counted it and `/v1/meta/sources` kept showing the last success.
+- **Fix:** any exception rolls the run back and counts as a failure. Only its type is stored, because the message can hold SQL and data; the traceback goes to the log.
+- **Verified:** `test_an_unexpected_error_while_storing_counts_as_a_failure`, which also checks that no message is stored. It fails on the old code.
+
+### S-30 Nothing kept database backups out of git · Low
+
+- **Found by:** while fixing S-25.
+- **Issue:** `deploy/backup.sh` writes into `backups/` inside the checkout, and `.gitignore` did not list it. A `git add .` would have committed dumps with user accounts and password hashes.
+- **Fix:** `backups/` is ignored.
+- **Verified:** `git status` no longer lists the dumps. The history holds none (checked with `git log --all`).
+
 **Operational issues.** Found during the assessment, they affect availability rather than confidentiality, and would have failed a deployment:
 
 - **The PostGIS library and its extension scripts went out of sync.** Distribution updates upgraded only one of the two. PostGIS is held at the image's version, and a migration runs `ALTER EXTENSION postgis UPDATE`.
@@ -302,6 +360,9 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **nginx kept a recreated API container's old IP and returned 502.** nginx now resolves the upstream through Docker's DNS on each request.
 - **Tests silently reached the application database** (the former S-12). One endpoint used a second session dependency that the tests did not override. There is now one session dependency, and a fixture fails any test that reaches a database other than the test database.
 - **Three installer bugs found in rehearsals.** Reading `.env` before it existed, an unresolvable domain and a missing default route each stopped `deploy/install.sh` under `set -e` without a message. Each now gives a clear message or warning.
+- **The worker and the scheduler stayed down after Docker restarted** (found locally). `unless-stopped` does not restart a container that was stopped, and the data went stale while every page kept answering. On the server every service now uses `restart: always`, and `deploy/smoke.sh` fails if the worker or the scheduler is not running (`05c46e5`).
+- **Backups could silently never run** (third review). The installer wrote a cron file without checking for cron. It now installs and enables cron where needed and takes a test backup at once; backups and restores share a lock; and a restore that fails halfway starts the services again instead of leaving the site down (`07e4923`).
+- **A failing page blanked the whole app** (third review). After a redeploy, an open tab asking for a page chunk that no longer exists lost even its navigation. An error boundary now keeps the layout and offers a reload; `tools/ui_check.py` checks it by blocking that chunk (`b337dc1`).
 
 ## 4. Attack scenarios
 
@@ -311,8 +372,8 @@ From `security/scenarios.sh` ([`scenarios.txt`](security-evidence/scenarios.txt)
 |---|---|---|
 | Quota reset by key rotation | 5 requests with a key, revoke it, create a new one, three times | `RateLimit-Remaining` kept falling across keys: pass (S-13) |
 | Cache fragmentation | 20 variants of one query with junk parameters (`&x=1`, `&x=2`, …) | nginx's micro-cache missed each time, as its key is the raw URI; all 20 hit the same normalised Redis entry: pass |
-| Memory pressure | Cache memory capped 1 MB above its use, then 3,000 distinct `/v1/quakes/near` queries | 1,919 entries evicted, every cache version kept, every request answered: pass (S-14) |
-| Login timing | 400 failed logins for an existing account and 400 for unknown addresses, interleaved at random | Before the fix z = 6.47 (S-23); on the tested commit z = −0.05: pass |
+| Memory pressure | Cache memory capped 1 MB above its use, then 3,000 distinct `/v1/quakes/near` queries | 1,910 entries evicted, every cache version kept, every request answered: pass (S-14) |
+| Login timing | 400 failed logins for an existing account and 400 for unknown addresses, interleaved at random | Before the fix z = 6.47 (S-23); on the tested commit z = 0.74: pass |
 | Example secrets | Start the API with `ENVIRONMENT=production` and the example database password | Refused: `DATABASE_URL still has an example password`: pass (S-17) |
 
 A different `Host` header per request cannot fragment the cache on a server, because nginx answers only its configured names (S-19).
@@ -347,6 +408,7 @@ Each alert below was investigated, and each explanation is backed by evidence.
 | **Registration reveals whether an e-mail address is registered** (`409`). | Without e-mail verification there is no way to hide this and still tell a user why registration failed. | 10 registrations per minute per IP in the API, 30 in nginx. Login does not reveal it (S-23). |
 | **Responses from nginx's micro-cache are not counted** by the application's limits. | They cost the API nothing: the limit protects the API, and these never reach it. | nginx's per-IP limit (20 per second) applies to every request. |
 | **The limiter fails open** if the `redis` instance is unreachable or full (`noeviction` refuses writes). | Failing closed would turn a Redis outage into an API outage. | nginx's per-IP limits still apply. The instance holds only small counters with expiry times (128 MB), and the IPv6 /64 grouping keeps their number down. |
+| **During a slow first query, waiting requests hold an API thread for up to 10 s** (S-26). | Letting them give up sooner reopens the stampede the wait prevents. | Queries take milliseconds here. nginx already merges identical public requests in front of the API (`proxy_cache_lock`), so few requests wait in the API at all. |
 | **A valid API key works from an address that used up its invalid-key limit** (S-06). | Blocking the address would lock out everyone behind it, such as a whole campus behind one NAT, because of one person's typos. | 256-bit keys cannot be guessed. The limit bounds the lookups such attempts cause. |
 | **`gosu` in the `db` image carries Go standard library CVEs** (crypto/tls, net/http). | gosu runs once at container start to drop root, then `exec`s PostgreSQL. It opens no connection and parses no certificate, so the vulnerable code is never reached. | Scans skip `/usr/local/bin/gosu` explicitly, in `security/run.sh` and CI. |
 | **Some containers start as root:** `db` and `redis` drop to their own users at start-up, and `certbot` stays root. | That is how the official images work. certbot must write its own files. | certbot has no ports and shares only the certificate volumes. The private key is readable by nginx's group and no one else. |
@@ -380,7 +442,7 @@ Known limitations, planned rather than accepted: no multi-factor authentication,
 |---|---|
 | A01 Broken Access Control | API1 and API5 above; the database role limits what the application itself can do (S-15); nginx answers only its own host names (S-19). |
 | A02 Security Misconfiguration | API8 above. Configuration is in the repository and checked in CI: `nginx -t` in both TLS modes, the production compose file, ShellCheck. |
-| A03 Software Supply Chain Failures | Hash-pinned Python lock files; npm lock file with install scripts disabled; pinned base images with security updates applied; pinned scanner versions; pip-audit, npm audit and Trivy on every push; SRI for the only third-party scripts (S-07, S-22, S-24). |
+| A03 Software Supply Chain Failures | Hash-pinned Python lock files; npm lock file with install scripts disabled; base images pinned to a release line (such as `nginx:1.30-alpine`), not to a digest, so that every build applies the distribution's security updates; GitHub Actions pinned to commit SHAs; scanners pinned to exact versions in CI and `security/run.sh`; Dependabot proposes updates to all of these; pip-audit, npm audit and Trivy on every push; SRI for the only third-party scripts (S-07, S-22, S-24). |
 | A04 Cryptographic Failures | Argon2id for passwords; tokens and keys from the OS CSPRNG, stored as SHA-256 and compared in constant time; TLS 1.2 and 1.3 only, forward-secret AEAD ciphers, HSTS; secrets generated by the installer and never committed (Gitleaks on the whole history). |
 | A05 Injection | Bound parameters only (sqlmap: 24 parameters, 0 injectable); validated and normalised parameters; React escapes all text; a CSP without inline scripts; XML through defusedxml. |
 | A06 Insecure Design | Limits designed against concrete abuse: sliding windows instead of fixed ones, quotas per account, races closed in the database, and a cache that cannot serve stale data as current (S-14). Threats and trade-offs are recorded in sections 3 and 6. |
