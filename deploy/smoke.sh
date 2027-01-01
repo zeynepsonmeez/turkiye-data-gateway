@@ -73,6 +73,15 @@ check "unknown resource is a problem+json 404" /v1/quakes/999999999999 404 "^con
 check "account needs a session" /v1/me 401 "^content-type: application/problem\+json"
 check "no server version" / 200 "^server: nginx\s*$"
 
+# Anonymous answers can come from the shared micro-cache, so they must not carry one
+# client's RateLimit-* headers to the next (S-10).
+if "${CURL[@]}" -o /dev/null -D - "$URL/v1/quakes?limit=1" 2>/dev/null | tr -d '\r' \
+    | grep -qi '^ratelimit-remaining:'; then
+    flunk "an anonymous, cacheable answer carries RateLimit-Remaining"
+else
+    pass "anonymous, cacheable answers carry no per-client rate limit headers"
+fi
+
 # A client must not choose the address it is rate-limited as (S-02): two requests with
 # different forged X-Forwarded-For headers must draw on the same counter.
 remaining() {
