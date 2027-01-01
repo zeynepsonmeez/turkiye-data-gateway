@@ -11,16 +11,18 @@ The web app at `/` shows every dataset live: an earthquake map and list, exchang
 ## Architecture
 
 ```
-client ──► Nginx (coarse per-IP limits, 2 s micro-cache; TLS added at deployment)
+client ──► nginx (TLS, per-IP limits, 2 s micro-cache, host allow-list)
               │
               ▼
-           FastAPI (API keys, sessions, sliding-window limits) ──► Redis (cache, counters, locks)
-              │
+           FastAPI (API keys, sessions, sliding-window limits) ──► Redis: counters, versions, queue
+              │                                                └─► Redis: response cache
               ▼
        PostgreSQL + PostGIS ◄── Celery ingestors ◄── AFAD · TCMB · İBB
 ```
 
-Only Nginx is exposed; every other service stays on the internal Docker network.
+Only nginx is exposed; every other service stays on the internal Docker network. nginx
+and the application containers run as unprivileged users, and the application connects
+to the database as a role that can change rows but not the schema.
 
 ## Running locally
 
@@ -36,6 +38,20 @@ docker compose up -d --build
 - Health: http://localhost:8080/health/ready
 
 Database migrations run automatically (`migrate` service) before the API and workers start.
+
+## Running on a server
+
+One command on a fresh Ubuntu or Debian server installs Docker, generates the secrets,
+starts the stack with HTTPS (Let's Encrypt, for a domain or just the server's IP address),
+loads a year of exchange rates, schedules nightly backups and checks the result:
+
+```bash
+sudo ./deploy/install.sh --domain gateway.example.edu.tr --email you@example.com
+```
+
+Rerunning it updates the installation after a backup. Requirements, TLS modes, backups,
+restores and troubleshooting are in [docs/DEPLOY.md](docs/DEPLOY.md); the whole procedure
+was rehearsed on a clean Ubuntu 24.04 system.
 
 ## API
 
@@ -92,10 +108,13 @@ loadtest/run.sh    # rebuilds the images, runs all three scenarios, rewrites doc
 The data endpoints work without an account. An API key raises the limits.
 
 ```bash
-curl -X POST localhost:8080/v1/auth/register -H 'Content-Type: application/json'      -d '{"email": "you@example.com", "password": "a long passphrase you remember"}'
-curl -X POST localhost:8080/v1/auth/login -H 'Content-Type: application/json'      -d '{"email": "you@example.com", "password": "a long passphrase you remember"}'
+curl -X POST localhost:8080/v1/auth/register -H 'Content-Type: application/json' \
+     -d '{"email": "you@example.com", "password": "a long passphrase you remember"}'
+curl -X POST localhost:8080/v1/auth/login -H 'Content-Type: application/json' \
+     -d '{"email": "you@example.com", "password": "a long passphrase you remember"}'
 # -> {"access_token": "tdgs_…", "token_type": "bearer", "expires_at": "…"}
-curl -X POST localhost:8080/v1/me/keys -H "Authorization: Bearer tdgs_…"      -H 'Content-Type: application/json' -d '{"name": "laptop"}'
+curl -X POST localhost:8080/v1/me/keys -H "Authorization: Bearer tdgs_…" \
+     -H 'Content-Type: application/json' -d '{"name": "laptop"}'
 # -> {"key": "tdg_…", …}   shown once; store it now
 curl localhost:8080/v1/quakes -H "X-API-Key: tdg_…"
 ```
@@ -105,8 +124,10 @@ curl localhost:8080/v1/quakes -H "X-API-Key: tdg_…"
 | Anonymous | 60 requests per minute per IP |
 | API key | 600 requests per minute and 10 000 per day per account, shared by its keys |
 | Login and registration | 10 per minute per IP in the API, 30 per minute per IP in nginx |
+| Account endpoints (`/v1/me`, logout) | 60 per minute per IP |
 
-Every response carries `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `RateLimit-Policy`; a refusal is `429` with `Retry-After`. Responses served from the nginx micro-cache cost nothing and are not counted.
+IP-based limits count an IPv4 address, or an IPv6 /64 (an IPv6 client usually has a whole
+/64 and could otherwise use a new address for every request). Every response carries `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and `RateLimit-Policy`; a refusal is `429` with `Retry-After`. Responses served from the nginx micro-cache cost nothing and are not counted.
 
 | Endpoint | Description |
 |---|---|
@@ -119,11 +140,21 @@ Every response carries `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Rese
 How it is built (OWASP API Security Top 10):
 
 - **API1, object level authorisation.** Every key query is scoped to the caller's user id. Another user's key answers `404`, exactly like a key that does not exist, so ids cannot be probed.
-- **API2, authentication.** Passwords are hashed with Argon2id. The policy follows NIST SP 800-63B: length and a blocklist, no composition rules. Login gives the same error, in the same time, for an unknown e-mail and a wrong password (an unknown account is verified against a dummy hash), and locks the account for 15 minutes after 10 failures. Session tokens and API keys are 256-bit random values stored only as SHA-256 hashes and compared in constant time. Keys are shown once, accepted only in the `X-API-Key` header (never in URLs, which end up in logs), and carry a fixed `tdg_` prefix so secret scanners can find leaked ones. An invalid key is rejected, never treated as anonymous.
+- **API2, authentication.** Passwords are hashed with Argon2id. The policy follows NIST SP 800-63B: length and a blocklist, no composition rules. Login gives the same error, in the same time, for an unknown e-mail and a wrong password (an unknown account is verified against a dummy hash), and locks the account for 15 minutes after 10 failures. The failure counter is updated atomically and the lock is re-read under a row lock before a successful login clears it, so parallel guesses cannot get past the limit. Session tokens and API keys are 256-bit random values stored only as SHA-256 hashes and compared in constant time. Keys are shown once, accepted only in the `X-API-Key` header (never in URLs, which end up in logs), and carry a fixed `tdg_` prefix so secret scanners can find leaked ones. An invalid key is rejected, never treated as anonymous.
 - **Why opaque tokens and not JWTs.** Sessions are looked up on every request anyway, so a signed token would add key management and `alg` pitfalls and could not be revoked before it expires. An opaque token is revoked by logout immediately.
 - **API4, resource consumption.** Sliding-window counters in Redis: unlike fixed windows they do not allow a double burst across a window boundary. If Redis is down the limiter fails open and nginx's coarse per-IP limits still apply.
 - **Client addresses cannot be spoofed.** nginx overwrites `X-Forwarded-For` with the real peer address instead of appending to what the client sent. Before this, a client could send `X-Forwarded-For: <any address>` and be rate-limited as that address. Verified live: 70 requests, each with a different forged header, were counted under one address and refused from the 61st.
 - Account responses are sent with `Cache-Control: no-store`.
+
+Beyond the API itself:
+
+- **Least privilege.** The API and the workers connect to PostgreSQL as `gateway_app`: rows only, no DDL, no `TRUNCATE`, no roles, no `COPY TO PROGRAM`. Only the migration step uses the owner. nginx and the application containers run as unprivileged users.
+- **Only the configured host.** With `SERVER_NAME` set, nginx closes requests for any other `Host` without an answer, so a made-up header can neither create cache entries nor end up in a redirect.
+- **No example secrets in production.** The API, the workers and migrations refuse to start with a placeholder password from `.env.example`.
+- **Supply chain.** Python dependencies install from hash-pinned lock files (`--require-hashes`); npm install scripts are disabled; CI runs Gitleaks, Bandit, pip-audit, npm audit, ShellCheck and Trivy on every push.
+- **Errors.** Every error is an RFC 9457 `application/problem+json` object. Validation errors never echo the submitted values.
+
+The security assessment, with every finding, its fix and how it was verified, is in [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Caching
 
@@ -142,6 +173,7 @@ The Redis layer:
 - **Stale-while-revalidate.** After 30 s an entry is served stale for up to 5 minutes while a single background task refreshes it, so no client waits on a refresh. A failed refresh keeps the stale entry.
 - **Normalised keys.** Keys are built from validated parameters, not the raw query string: unknown parameters, parameter order and spellings such as `3` vs `3.0` or `Z` vs `+03:00` map to the same entry. Clients cannot flood the cache with variants or plant entries for other requests (cache poisoning).
 - **Fail-open.** With Redis down, requests are served from the database (`X-Cache: BYPASS`). Errors are never cached.
+- **Two Redis instances.** Entries live in `redis-cache` (evicts least recently used, not persisted). Namespace versions, rate limit counters, locks and the task queue live in `redis`, which never evicts: a lost version would start again from 0 and serve entries written under the old numbers as current.
 
 ## Ingestion
 
@@ -177,13 +209,21 @@ npm run lint && npm run typecheck && npm test
 
 ```bash
 cd backend
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements-dev.lock   # Linux: the exact versions CI uses
+# macOS/Windows (the lock files are resolved for Linux): pip install -e ".[dev]"
 ruff check . && ruff format --check .
 pytest                                          # unit tests; integration tests skip
 docker compose --profile test run --rm tests    # everything, against PostGIS
 ```
 
 Integration tests use a separate `gateway_test` database on the same server and run in CI against a PostGIS service container.
+
+After changing a dependency in `pyproject.toml`, regenerate the lock files (CI fails if
+they no longer match):
+
+```bash
+docker run --rm -v "$PWD/backend:/app" -w /app python:3.13-slim sh lock.sh
+```
 
 ## Roadmap
 
@@ -196,7 +236,7 @@ Integration tests use a separate `gateway_test` database on the same server and 
 7. Load tests: no cache vs. Redis vs. Redis + nginx ✅
 8. OWASP API Top 10 security testing and report ✅ ([docs/SECURITY.md](docs/SECURITY.md))
 9. Fuel prices, nationwide air quality
-10. Production deployment
+10. Production deployment: one-command install, HTTPS, backups ✅ ([docs/DEPLOY.md](docs/DEPLOY.md))
 
 ## Data sources and attribution
 
