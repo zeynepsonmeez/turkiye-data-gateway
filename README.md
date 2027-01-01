@@ -11,8 +11,8 @@
 The official sources are slow, rate-limited and each speaks its own format (JSON, XML, a WKT-in-JSON hybrid). The gateway collects them on a schedule, validates and normalises every record into PostgreSQL/PostGIS, keeps the history, and serves it through three cache layers, with API keys, quotas and an OpenAPI reference.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tr/overview-desktop-dark.png">
-  <img alt="The overview page: latest earthquakes, exchange rates, Istanbul air quality and source health" src="docs/screenshots/tr/overview-desktop-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/overview-desktop-dark.png">
+  <img alt="The overview page: latest earthquakes, exchange rates, Istanbul air quality and source health" src="docs/screenshots/en/overview-desktop-light.png">
 </picture>
 
 ## Highlights
@@ -184,9 +184,9 @@ React, TypeScript and Vite. It has maps (MapLibre with OpenFreeMap tiles, no API
 
 <table>
   <tr>
-    <td><img alt="Earthquakes on a phone" src="docs/screenshots/tr/quakes-phone-light.png" width="240"></td>
-    <td><img alt="Exchange rates on a phone" src="docs/screenshots/tr/fx-phone-dark.png" width="240"></td>
-    <td><img alt="Air quality on a phone" src="docs/screenshots/tr/air-phone-light.png" width="240"></td>
+    <td><img alt="Earthquakes on a phone" src="docs/screenshots/en/quakes-phone-light.png" width="240"></td>
+    <td><img alt="Exchange rates on a phone" src="docs/screenshots/en/fx-phone-dark.png" width="240"></td>
+    <td><img alt="Air quality on a phone" src="docs/screenshots/en/air-phone-light.png" width="240"></td>
   </tr>
 </table>
 

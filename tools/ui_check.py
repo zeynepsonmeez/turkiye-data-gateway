@@ -5,9 +5,9 @@ dark theme: no horizontal scrolling, no console errors (a CSP violation is one),
 screenshot in docs/screenshots/<language>/. Runs in the Playwright image against a running
 stack, in Turkish (the default) or English:
 
-    docker run --rm --add-host=host.docker.internal:host-gateway \
-        -v "$PWD:/work" -w /work mcr.microsoft.com/playwright/python:v1.66.0-noble \
-        python tools/ui_check.py http://host.docker.internal:8080 [tr|en]
+    docker build -t tdg-ui-check tools     # once: Playwright's image plus its Python package
+    docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD:/work" -w /work \
+        tdg-ui-check python tools/ui_check.py http://host.docker.internal:8080 [tr|en]
 
 Exits non-zero if any check fails.
 """
