@@ -22,6 +22,7 @@ from app.auth.passwords import (
 from app.auth.tokens import new_session_token, sha256
 from app.config import get_settings
 from app.models import User, UserSession
+from app.problems import CONFLICT, UNAUTHORIZED
 from app.schemas import Credentials, SessionOut, UserOut
 
 router = APIRouter(prefix="/v1/auth", tags=["accounts"])
@@ -38,6 +39,7 @@ def no_store(response: Response) -> None:
     "/register",
     status_code=201,
     response_model=UserOut,
+    responses=CONFLICT,
     dependencies=[Depends(enforce_auth_rate_limit), Depends(no_store)],
 )
 def register(body: Credentials, sessions: Sessions):
@@ -62,6 +64,7 @@ def register(body: Credentials, sessions: Sessions):
 @router.post(
     "/login",
     response_model=SessionOut,
+    responses=UNAUTHORIZED,
     dependencies=[Depends(enforce_auth_rate_limit), Depends(no_store)],
 )
 def login(body: Credentials, sessions: Sessions):
@@ -122,7 +125,7 @@ def record_failure(session: Session, user_id: int, now: datetime) -> None:
     )
 
 
-@router.post("/logout", status_code=204, dependencies=[Depends(no_store)])
+@router.post("/logout", status_code=204, dependencies=[Depends(no_store)], responses=UNAUTHORIZED)
 def logout(
     user: CurrentUser, sessions: Sessions, token_hash: Annotated[str, Depends(current_session_hash)]
 ):

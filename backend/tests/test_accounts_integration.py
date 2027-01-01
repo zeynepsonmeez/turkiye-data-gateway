@@ -110,7 +110,7 @@ def test_account_locks_after_repeated_failures(client, session_factory, monkeypa
     # Even the right password is refused while locked, with the same message.
     locked = login(client)
     assert locked.status_code == 401
-    assert locked.json() == {"detail": "incorrect e-mail or password"}
+    assert locked.json()["detail"] == "incorrect e-mail or password"
 
     with session_factory() as session:
         session.execute(update(User).values(locked_until=datetime.now(UTC) - timedelta(seconds=1)))

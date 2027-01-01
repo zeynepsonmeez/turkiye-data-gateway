@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { detailOf } from "./api";
 import { magnitudeBand, magnitudeRadius } from "./bands";
 import { formatDay, formatRate, formatRelative, formatSignedPercent, percentChange } from "./format";
 import { en, tr } from "./messages";
@@ -128,5 +129,16 @@ describe("headings", () => {
         }
       }
     }
+  });
+});
+
+
+describe("detailOf", () => {
+  it("reads RFC 9457 problems, preferring the first field error", () => {
+    expect(detailOf({ detail: "not signed in" }, "x")).toBe("not signed in");
+    expect(
+      detailOf({ detail: "the request is not valid", errors: [{ msg: "bad e-mail" }] }, "x"),
+    ).toBe("bad e-mail");
+    expect(detailOf(null, "fallback")).toBe("fallback");
   });
 });

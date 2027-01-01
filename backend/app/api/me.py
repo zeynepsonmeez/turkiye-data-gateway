@@ -16,6 +16,7 @@ from app.auth.deps import CurrentUser, Sessions
 from app.auth.tokens import new_api_key
 from app.config import get_settings
 from app.models import ApiKey, User
+from app.problems import CONFLICT, NOT_FOUND
 from app.schemas import ApiKeyCreate, ApiKeyCreated, ApiKeyOut, MeOut, UserOut
 
 router = APIRouter(prefix="/v1/me", tags=["accounts"], dependencies=[Depends(no_store)])
@@ -53,7 +54,7 @@ def list_keys(user: CurrentUser, sessions: Sessions):
         return [ApiKeyOut.model_validate(k) for k in keys]
 
 
-@router.post("/keys", status_code=201, response_model=ApiKeyCreated)
+@router.post("/keys", status_code=201, response_model=ApiKeyCreated, responses=CONFLICT)
 def create_key(body: ApiKeyCreate, user: CurrentUser, sessions: Sessions):
     """Create a key. The full key is in this response only; it is never shown again."""
     limit = get_settings().max_api_keys_per_user
@@ -77,7 +78,7 @@ def create_key(body: ApiKeyCreate, user: CurrentUser, sessions: Sessions):
         return ApiKeyCreated(**ApiKeyOut.model_validate(key).model_dump(), key=generated.plaintext)
 
 
-@router.delete("/keys/{key_id}", status_code=204)
+@router.delete("/keys/{key_id}", status_code=204, responses=NOT_FOUND)
 def revoke_key(key_id: KeyId, user: CurrentUser, sessions: Sessions):
     with sessions() as session:
         key = session.scalar(select(ApiKey).where(ApiKey.id == key_id, ApiKey.user_id == user.id))

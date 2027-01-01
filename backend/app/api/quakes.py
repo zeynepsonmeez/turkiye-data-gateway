@@ -11,6 +11,7 @@ from app.caching.http import cached_json, get_response_cache
 from app.caching.store import CachePolicy, ResponseCache
 from app.db import get_session_factory
 from app.models import Quake
+from app.problems import NOT_FOUND
 from app.schemas import NearQuakeOut, Page, QuakeOut
 
 router = APIRouter(prefix="/v1/quakes", tags=["quakes"])
@@ -170,7 +171,7 @@ def quakes_near(
     return cached_json(request, background, cache, POLICY, "quakes.near", params, compute)
 
 
-@router.get("/{quake_id}", response_model=QuakeOut)
+@router.get("/{quake_id}", response_model=QuakeOut, responses=NOT_FOUND)
 def get_quake(
     request: Request,
     background: BackgroundTasks,

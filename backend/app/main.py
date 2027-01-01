@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app import docs
+from app import docs, problems
 from app.api import air, auth, fx, me, meta, quakes
 from app.auth.deps import enforce_rate_limit
 from app.auth.ratelimit import RateLimitHeadersMiddleware
@@ -20,18 +20,20 @@ app = FastAPI(
     redoc_url=None,
 )
 
+problems.install(app)
 app.add_middleware(RateLimitHeadersMiddleware)
 
 # Data endpoints: anonymous (per-IP limit) or with an API key (per-key limit and quota).
 data = [Depends(enforce_rate_limit)]
-app.include_router(quakes.router, dependencies=data)
-app.include_router(fx.router, dependencies=data)
-app.include_router(air.router, dependencies=data)
-app.include_router(meta.router, dependencies=data)
+data_errors = {**problems.INVALID, **problems.UNAUTHORIZED, **problems.RATE_LIMITED}
+app.include_router(quakes.router, dependencies=data, responses=data_errors)
+app.include_router(fx.router, dependencies=data, responses=data_errors)
+app.include_router(air.router, dependencies=data, responses=data_errors)
+app.include_router(meta.router, dependencies=data, responses=data_errors)
 
 # Accounts: their own stricter limits and session authentication.
-app.include_router(auth.router)
-app.include_router(me.router)
+app.include_router(auth.router, responses={**problems.INVALID, **problems.RATE_LIMITED})
+app.include_router(me.router, responses={**problems.INVALID, **problems.UNAUTHORIZED})
 app.include_router(docs.router)
 
 
