@@ -9,7 +9,7 @@
 | Environment | The full stack from `docker-compose.yml` on Docker Desktop 29 (Windows 11, WSL 2); the deployment path from `deploy/install.sh` on a clean Ubuntu 24.04 system |
 | Test accounts | Created fresh by every run (`scan-a-…@example.com`, `scan-b-…@example.com`, random passwords), never reused |
 | Rules of engagement | Only the local stack was attacked. The upstream sources (AFAD, TCMB, İBB) and any third-party service were out of bounds. |
-| Automated tests | 331 backend tests, 166 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 43 frontend tests; all pass in CI |
+| Automated tests | 331 backend tests, 169 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 43 frontend tests; all pass in CI |
 
 The three most important results:
 
