@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     api_key_per_minute: int = 600
     api_key_per_day: int = 10_000
     auth_per_minute: int = 10
+    account_per_minute: int = 60
     invalid_key_per_minute: int = 10
 
     # Accounts and credentials.

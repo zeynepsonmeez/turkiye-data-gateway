@@ -152,6 +152,15 @@ def enforce_auth_rate_limit(request: Request, limiter: Limiter) -> None:
     _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
 
 
+def enforce_account_rate_limit(request: Request, limiter: Limiter) -> None:
+    """Per-IP limit on the account endpoints (/v1/me, logout), checked before the session.
+
+    Not only nginx should stand between a client and the session lookups (OWASP API4).
+    """
+    limit = Limit("account_ip_minute", get_settings().account_per_minute, 60)
+    _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
+
+
 def current_user(
     sessions: Sessions,
     authorization: Annotated[str | None, Header(max_length=200)] = None,

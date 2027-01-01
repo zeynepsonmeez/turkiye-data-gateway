@@ -4,7 +4,7 @@ from sqlalchemy import text
 
 from app import docs, problems
 from app.api import air, auth, fx, me, meta, quakes
-from app.auth.deps import enforce_rate_limit
+from app.auth.deps import enforce_account_rate_limit, enforce_rate_limit
 from app.auth.ratelimit import RateLimitHeadersMiddleware
 from app.cache import get_redis
 from app.config import get_settings
@@ -33,7 +33,11 @@ app.include_router(meta.router, dependencies=data, responses=data_errors)
 
 # Accounts: their own stricter limits and session authentication.
 app.include_router(auth.router, responses={**problems.INVALID, **problems.RATE_LIMITED})
-app.include_router(me.router, responses={**problems.INVALID, **problems.UNAUTHORIZED})
+app.include_router(
+    me.router,
+    dependencies=[Depends(enforce_account_rate_limit)],
+    responses={**problems.INVALID, **problems.UNAUTHORIZED, **problems.RATE_LIMITED},
+)
 app.include_router(docs.router)
 
 

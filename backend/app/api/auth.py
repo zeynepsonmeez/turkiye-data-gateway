@@ -10,6 +10,7 @@ from app.auth.deps import (
     CurrentUser,
     Sessions,
     current_session_hash,
+    enforce_account_rate_limit,
     enforce_auth_rate_limit,
 )
 from app.auth.passwords import (
@@ -134,7 +135,12 @@ def record_failure(session: Session, user_id: int, now: datetime) -> None:
     )
 
 
-@router.post("/logout", status_code=204, dependencies=[Depends(no_store)], responses=UNAUTHORIZED)
+@router.post(
+    "/logout",
+    status_code=204,
+    dependencies=[Depends(enforce_account_rate_limit), Depends(no_store)],
+    responses=UNAUTHORIZED,
+)
 def logout(
     user: CurrentUser, sessions: Sessions, token_hash: Annotated[str, Depends(current_session_hash)]
 ):

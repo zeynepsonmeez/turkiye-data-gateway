@@ -307,6 +307,23 @@ def test_accounts_have_separate_quotas(client, rate_limiter) -> None:
     assert client.get("/v1/meta/sources", headers={"X-API-Key": key}).status_code == 200
 
 
+def test_account_endpoints_are_rate_limited_per_ip(client) -> None:
+    # Found in a second review: /v1/me and logout were limited only by nginx.
+    auth = signed_in(client)
+    for _ in range(get_settings().account_per_minute):
+        assert client.get("/v1/me", headers=auth).status_code == 200
+    assert client.get("/v1/me/keys", headers=auth).status_code == 429
+    refused = client.post("/v1/auth/logout", headers=auth)
+    assert refused.status_code == 429
+    assert "retry-after" in refused.headers
+
+
+def test_signed_out_requests_count_towards_the_account_limit(client) -> None:
+    for _ in range(get_settings().account_per_minute):
+        assert client.get("/v1/me").status_code == 401
+    assert client.get("/v1/me").status_code == 429
+
+
 def test_health_endpoints_are_not_rate_limited(client) -> None:
     for _ in range(get_settings().anonymous_per_minute + 5):
         assert client.get("/health/live").status_code == 200
