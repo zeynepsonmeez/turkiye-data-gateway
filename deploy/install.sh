@@ -130,6 +130,7 @@ else
     ok "$DISK_GB GB free disk"
 fi
 
+command -v ss >/dev/null || { apt-get update -qq && apt-get install -y -qq iproute2; }
 for port in 80 443; do
     holder=$(ss -ltnpH "sport = :$port" 2>/dev/null | grep -o 'users:(("[^"]*"' | head -n 1 | cut -d'"' -f2 || true)
     if [ -z "$holder" ] || [ "$holder" = docker-proxy ]; then
