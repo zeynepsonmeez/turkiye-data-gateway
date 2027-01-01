@@ -1,0 +1,7 @@
+Object-level authorisation (OWASP API1), checked live against the stack
+
+pass  B lists keys: A's key is not among them: HTTP 200 (expected 200)
+pass  B revokes A's key by id: HTTP 404 (expected 404)
+pass  B revokes a key id that does not exist (same answer): HTTP 404 (expected 404)
+pass  A's key is still active afterwards: HTTP 200 (expected 200)
+pass  No session at all: HTTP 401 (expected 401)

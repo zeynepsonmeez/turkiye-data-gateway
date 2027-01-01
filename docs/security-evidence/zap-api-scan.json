@@ -1,0 +1,997 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.1",
+	"@generated": "Fri, 1 Jan 2027 02:54:41",
+	"created": "2027-01-01T02:54:41.438965483Z",
+	"insights":[
+		{
+			"level": "Medium",
+			"reason": "Exceeded High",
+			"site": "http://nginx:8080",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "97"
+		},
+		{
+			"level": "Low",
+			"reason": "Warning",
+			"site": "",
+			"key": "insight.log.error",
+			"description": "ZAP errors logged - see the zap.log file for details",
+			"statistic": "2"
+		},
+		{
+			"level": "Low",
+			"reason": "Warning",
+			"site": "",
+			"key": "insight.log.warn",
+			"description": "ZAP warnings logged - see the zap.log file for details",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "5"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.ctype.application/problem+json",
+			"description": "Percentage of endpoints with content type application/problem+json",
+			"statistic": "72"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.ctype.text/html",
+			"description": "Percentage of endpoints with content type text/html",
+			"statistic": "22"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.method.DELETE",
+			"description": "Percentage of endpoints with method DELETE",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "79"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "18"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "59"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nginx:8080",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "1"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://nginx:8080",
+			"@host": "nginx",
+			"@port": "8080",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "100001",
+					"alertRef": "100001",
+					"alert": "Unexpected Content-Type was returned",
+					"name": "Unexpected Content-Type was returned",
+					"riskcode": "1",
+					"confidence": "3",
+					"riskdesc": "Low (High)",
+					"desc": "<p>A Content-Type of text/html was returned by the server.</p><p>This is not one of the types expected to be returned by an API.</p><p>Raised by the 'Alert on Unexpected Content Types' script</p>",
+					"instances":[ 
+						{
+							"id": "30",
+							"uri": "http://nginx:8080",
+							"nodeName": "http:\/\/nginx:8080",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "3336",
+							"uri": "http://nginx:8080/",
+							"nodeName": "http:\/\/nginx:8080\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "16",
+							"uri": "http://nginx:8080/4830341177074308015",
+							"nodeName": "http:\/\/nginx:8080\/4830341177074308015",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "17",
+							"uri": "http://nginx:8080/5083392880186282540",
+							"nodeName": "http:\/\/nginx:8080\/5083392880186282540",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "31",
+							"uri": "http://nginx:8080/health",
+							"nodeName": "http:\/\/nginx:8080\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "33",
+							"uri": "http://nginx:8080/v1",
+							"nodeName": "http:\/\/nginx:8080\/v1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "44",
+							"uri": "http://nginx:8080/v1/auth",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2489",
+							"uri": "http://nginx:8080/computeMetadata/v1/",
+							"nodeName": "http:\/\/nginx:8080\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2483",
+							"uri": "http://nginx:8080/latest/meta-data/",
+							"nodeName": "http:\/\/nginx:8080\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2521",
+							"uri": "http://nginx:8080/metadata/instance",
+							"nodeName": "http:\/\/nginx:8080\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2525",
+							"uri": "http://nginx:8080/metadata/v1",
+							"nodeName": "http:\/\/nginx:8080\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2497",
+							"uri": "http://nginx:8080/opc/v1/instance/",
+							"nodeName": "http:\/\/nginx:8080\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2506",
+							"uri": "http://nginx:8080/opc/v2/instance/",
+							"nodeName": "http:\/\/nginx:8080\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						},
+						{
+							"id": "2528",
+							"uri": "http://nginx:8080/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/nginx:8080\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "text/html",
+							"otherinfo": ""
+						}
+					],
+					"count": "14",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "60"
+				},
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 401 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "15",
+							"uri": "http://nginx:8080/v1/me/keys/10",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys\/10",
+							"method": "DELETE",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3337",
+							"uri": "http://nginx:8080/health/",
+							"nodeName": "http:\/\/nginx:8080\/health\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "18",
+							"uri": "http://nginx:8080/health/7262167905695656991",
+							"nodeName": "http:\/\/nginx:8080\/health\/7262167905695656991",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3340",
+							"uri": "http://nginx:8080/v1/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "19",
+							"uri": "http://nginx:8080/v1/8622524309565032170",
+							"nodeName": "http:\/\/nginx:8080\/v1\/8622524309565032170",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "36",
+							"uri": "http://nginx:8080/v1/air",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3341",
+							"uri": "http://nginx:8080/v1/air/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "20",
+							"uri": "http://nginx:8080/v1/air/2409925802014868312",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/2409925802014868312",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://nginx:8080/v1/air/stations",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "40",
+							"uri": "http://nginx:8080/v1/air/stations/10",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3343",
+							"uri": "http://nginx:8080/v1/air/stations/10/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "22",
+							"uri": "http://nginx:8080/v1/air/stations/10/1028559009630769596",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/1028559009630769596",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://nginx:8080/v1/air/stations/10/readings?since=&until=",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/readings (since,until)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "21",
+							"uri": "http://nginx:8080/v1/air/stations/8195527380816178104",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/8195527380816178104",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://nginx:8080/v1/air/stations/near?lat=1.2&lon=1.2&radius_km=10&limit=5",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/near (lat,limit,lon,radius_km)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3345",
+							"uri": "http://nginx:8080/v1/auth/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "23",
+							"uri": "http://nginx:8080/v1/auth/8981699246455581717",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/8981699246455581717",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3765",
+							"uri": "http://nginx:8080/v1/auth/actuator/health",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "47",
+							"uri": "http://nginx:8080/v1/fx",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3348",
+							"uri": "http://nginx:8080/v1/fx/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "24",
+							"uri": "http://nginx:8080/v1/fx/6187944172585541444",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/6187944172585541444",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "51",
+							"uri": "http://nginx:8080/v1/fx/code",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3349",
+							"uri": "http://nginx:8080/v1/fx/code/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "25",
+							"uri": "http://nginx:8080/v1/fx/code/6669642084926991239",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/6669642084926991239",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://nginx:8080/v1/fx/code/history?since=&until=",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/code\/history (since,until)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
+							"uri": "http://nginx:8080/v1/fx/rates?date=&codes=",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/rates (codes,date)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://nginx:8080/v1/me",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "26",
+							"uri": "http://nginx:8080/v1/me/2068756331846740255",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/2068756331846740255",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
+							"uri": "http://nginx:8080/v1/me/keys",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "27",
+							"uri": "http://nginx:8080/v1/me/keys/702287620459062813",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys\/702287620459062813",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "56",
+							"uri": "http://nginx:8080/v1/meta",
+							"nodeName": "http:\/\/nginx:8080\/v1\/meta",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3351",
+							"uri": "http://nginx:8080/v1/meta/",
+							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "28",
+							"uri": "http://nginx:8080/v1/meta/1032521221494573891",
+							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/1032521221494573891",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://nginx:8080/v1/meta/sources",
+							"nodeName": "http:\/\/nginx:8080\/v1\/meta\/sources",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "68",
+							"uri": "http://nginx:8080/v1/quakes",
+							"nodeName": "http:\/\/nginx:8080\/v1\/quakes",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "0",
+							"uri": "http://nginx:8080/v1/quakes?since=&until=&min_mag=&max_mag=&bbox=&source=&limit=100&offset=0",
+							"nodeName": "http:\/\/nginx:8080\/v1\/quakes (bbox,limit,max_mag,min_mag,offset,since,source,until)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "2",
+							"uri": "http://nginx:8080/v1/quakes/10",
+							"nodeName": "http:\/\/nginx:8080\/v1\/quakes\/10",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "29",
+							"uri": "http://nginx:8080/v1/quakes/8488091874344885003",
+							"nodeName": "http:\/\/nginx:8080\/v1\/quakes\/8488091874344885003",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://nginx:8080/v1/quakes/near?lat=1.2&lon=1.2&radius_km=100&since=&until=&min_mag=&limit=100&offset=0",
+							"nodeName": "http:\/\/nginx:8080\/v1\/quakes\/near (lat,limit,lon,min_mag,offset,radius_km,since,until)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "2487",
+							"uri": "http://nginx:8080/computeMetadata/v1/",
+							"nodeName": "http:\/\/nginx:8080\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2482",
+							"uri": "http://nginx:8080/latest/meta-data/",
+							"nodeName": "http:\/\/nginx:8080\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2520",
+							"uri": "http://nginx:8080/metadata/instance",
+							"nodeName": "http:\/\/nginx:8080\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2524",
+							"uri": "http://nginx:8080/metadata/v1",
+							"nodeName": "http:\/\/nginx:8080\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2496",
+							"uri": "http://nginx:8080/opc/v1/instance/",
+							"nodeName": "http:\/\/nginx:8080\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2505",
+							"uri": "http://nginx:8080/opc/v2/instance/",
+							"nodeName": "http:\/\/nginx:8080\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2527",
+							"uri": "http://nginx:8080/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/nginx:8080\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://nginx:8080/v1/auth/login",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://nginx:8080/v1/auth/login",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://nginx:8080/v1/auth/logout",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/logout",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "147",
+							"uri": "http://nginx:8080/v1/auth/register",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/register ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "409",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://nginx:8080/v1/auth/register",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/register ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
+							"uri": "http://nginx:8080/v1/me/keys",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys ()({name})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						}
+					],
+					"count": "52",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "28"
+				},
+				{
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"instances":[ 
+						{
+							"id": "140",
+							"uri": "http://nginx:8080/v1/auth/login",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=email\nuserValue=zaproxy@example.com\npasswordParam=password"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=email</p><p>userValue=zaproxy@example.com</p><p>passwordParam=password</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "22"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "111",
+							"uri": "http://nginx:8080/v1/air/stations",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "122",
+							"uri": "http://nginx:8080/v1/me",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "121",
+							"uri": "http://nginx:8080/v1/me/keys",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						},
+						{
+							"id": "114",
+							"uri": "http://nginx:8080/v1/auth/register",
+							"nodeName": "http:\/\/nginx:8080\/v1\/auth\/register ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "422",
+							"otherinfo": ""
+						},
+						{
+							"id": "119",
+							"uri": "http://nginx:8080/v1/me/keys",
+							"nodeName": "http:\/\/nginx:8080\/v1\/me\/keys ()({name})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "authorization:",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "12"
+				},
+				{
+					"pluginid": "10112",
+					"alertRef": "10112",
+					"alert": "Session Management Response Identified",
+					"name": "Session Management Response Identified",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
+					"instances":[ 
+						{
+							"id": "115",
+							"uri": "http://nginx:8080/v1/air/stations/10/readings?since=www.google.com%3A80%2Fsearch%3Fq%3DZAP&until=",
+							"nodeName": "http:\/\/nginx:8080\/v1\/air\/stations\/10\/readings (since,until)",
+							"method": "GET",
+							"param": "until",
+							"attack": "",
+							"evidence": "until",
+							"otherinfo": "url:until"
+						},
+						{
+							"id": "116",
+							"uri": "http://nginx:8080/v1/fx/rates?date=www.google.com%2F&codes=",
+							"nodeName": "http:\/\/nginx:8080\/v1\/fx\/rates (codes,date)",
+							"method": "GET",
+							"param": "codes",
+							"attack": "",
+							"evidence": "codes",
+							"otherinfo": "url:codes"
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>url:until</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/session-mgmt-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "138"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-3",
+					"alert": "Storable and Cacheable Content",
+					"name": "Storable and Cacheable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are storable by caching components such as proxy servers, and may be retrieved directly from the cache, rather than from the origin server by the caching servers, in response to similar requests from other users. If the response data is sensitive, personal or user-specific, this may result in sensitive information being leaked. In some cases, this may even result in a user gaining complete control of the session of another user, depending on the configuration of the caching components in use in their environment. This is primarily an issue where \"shared\" caching servers such as \"proxy\" caches are configured on the local network. This configuration is typically found in corporate or educational environments, for instance.</p>",
+					"instances":[ 
+						{
+							"id": "110",
+							"uri": "http://nginx:8080/health/live",
+							"nodeName": "http:\/\/nginx:8080\/health\/live",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234."
+						},
+						{
+							"id": "109",
+							"uri": "http://nginx:8080/health/ready",
+							"nodeName": "http:\/\/nginx:8080\/health\/ready",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234."
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>Validate that the response does not contain sensitive, personal or user-specific information. If it does, consider the use of the following HTTP response headers, to limit, or prevent the content being stored and retrieved from the cache by another user:</p><p>Cache-Control: no-cache, no-store, must-revalidate, private</p><p>Pragma: no-cache</p><p>Expires: 0</p><p>This configuration directs both HTTP 1.0 and HTTP 1.1 compliant caching servers to not store the response, and to not retrieve the response (without validation) from the cache, in response to a similar request.</p>",
+					"otherinfo": "<p>In the absence of an explicitly specified caching lifetime directive in the response, a liberal lifetime heuristic of 1 year was assumed. This is permitted by rfc7234.</p>",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "30"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}
