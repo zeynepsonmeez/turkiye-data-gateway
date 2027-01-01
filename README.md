@@ -22,7 +22,7 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 - **Security and reliability reviewed in four rounds:** 31 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
 - **Least privilege throughout.** Non-root containers, a database role that can change rows but not the schema, quotas per account, and nginx that answers only its own host name.
 - **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04, with certificates from Let's Encrypt's test CA; the production server follows at delivery ([DEPLOY.md](docs/DEPLOY.md)).
-- **331 backend and 43 frontend tests** (as pytest and Vitest count them, each case of a parameterised test included), and CI that scans every deployed image and fails on a critical vulnerability.
+- **331 backend and 54 frontend tests** (as pytest and Vitest count them, each case of a parameterised test included), and CI that scans every deployed image and fails on a critical vulnerability.
 
 ## Contents
 
@@ -214,6 +214,7 @@ What was verified, and on which version:
 | Attack scenarios | `392e848` | [scenarios.txt](docs/security-evidence/scenarios.txt) |
 | Deployment rehearsal on a clean Ubuntu 24.04 | `b337dc1` | [DEPLOY.md](docs/DEPLOY.md) |
 | Load test, three rounds | 1 January 2027 | [PERFORMANCE.md](docs/PERFORMANCE.md) |
+| Accessibility audit (axe-core, WCAG 2.1 AA) and keyboard check | `a9140e4` | [docs/accessibility/](docs/accessibility/) |
 
 The commits after the scans changed the example-password check (S-31), pinned the base images to digests (S-32) and edited documentation; CI ran the full test suite and the image scans on each of them.
 
@@ -229,7 +230,7 @@ React, TypeScript and Vite. It has maps (MapLibre with OpenFreeMap tiles, no API
   </tr>
 </table>
 
-`tools/ui_check.py` opens every page in Chromium at 360 and 1280 px, in both themes. It fails on horizontal scrolling or any console error, and saves the screenshots in [docs/screenshots/](docs/screenshots/).
+`tools/ui_check.py` opens every page in Chromium at 360 and 1280 px, in both themes. It fails on horizontal scrolling or any console error, and saves the screenshots in [docs/screenshots/](docs/screenshots/). It also runs axe-core against WCAG 2.1 A and AA on each of those 24 views and fails on a serious or critical violation (none remain; results in [docs/accessibility/](docs/accessibility/)), and checks that the first Tab reaches the skip link.
 
 ## Running on a server
 
