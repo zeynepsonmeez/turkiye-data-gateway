@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app import docs
 from app.api import air, auth, fx, me, meta, quakes
 from app.auth.deps import enforce_rate_limit
 from app.auth.ratelimit import RateLimitHeadersMiddleware
@@ -14,7 +15,8 @@ settings = get_settings()
 app = FastAPI(
     title="Türkiye Data Gateway",
     version="0.2.0",
-    docs_url="/docs",
+    # /docs is served by app/docs.py with Subresource Integrity and a strict CSP.
+    docs_url=None,
     redoc_url=None,
 )
 
@@ -30,6 +32,7 @@ app.include_router(meta.router, dependencies=data)
 # Accounts: their own stricter limits and session authentication.
 app.include_router(auth.router)
 app.include_router(me.router)
+app.include_router(docs.router)
 
 
 @app.get("/health/live", tags=["health"])
