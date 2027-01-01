@@ -280,12 +280,13 @@ nginx/          configuration, TLS and security header snippets, entrypoint
 deploy/         install, smoke test, backup and restore scripts
 security/       scan and attack scenario scripts
 loadtest/       Locust scenarios
-docs/           architecture, deployment, performance, security, data sources
+tools/          browser check: layout, console errors, accessibility (axe-core), keyboard
+docs/           architecture, deployment, performance, security, data sources, accessibility results
 ```
 
 ## Roadmap
 
-Done: ingestion from AFAD, TCMB and İBB; the cache layers; accounts, keys and quotas; the web app; load tests; four review rounds; deployment.
+Done: ingestion from AFAD, TCMB and İBB; the cache layers; accounts, keys and quotas; the web app; an accessibility audit (WCAG 2.1 AA); load tests; four review rounds; deployment.
 
 Planned:
 
