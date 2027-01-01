@@ -1,3 +1,5 @@
+import os
+from collections.abc import Mapping
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,7 +46,13 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
 
-def refuse_example_secrets(settings: Settings) -> None:
+# Passwords the containers read directly (docker-compose.yml): the database server's,
+# Redis's and the application role's. Each also ends up in a URL checked above, but only
+# if the operator kept them consistent, so they are checked on their own as well.
+PASSWORD_VARIABLES = ("POSTGRES_PASSWORD", "REDIS_PASSWORD", "APP_DB_PASSWORD")
+
+
+def refuse_example_secrets(settings: Settings, environ: Mapping[str, str] = os.environ) -> None:
     """Stops a production process that still uses a placeholder password.
 
     A plain error on purpose: a pydantic validation error would print the settings it
@@ -55,6 +63,9 @@ def refuse_example_secrets(settings: Settings) -> None:
     for name in ("database_url", "redis_url", "cache_redis_url"):
         if any(example in (getattr(settings, name) or "") for example in EXAMPLE_SECRETS):
             raise RuntimeError(f"{name.upper()} still has an example password; see .env.example")
+    for name in PASSWORD_VARIABLES:
+        if "change-me" in environ.get(name, ""):
+            raise RuntimeError(f"{name} is still the example password; see .env.example")
 
 
 @lru_cache
