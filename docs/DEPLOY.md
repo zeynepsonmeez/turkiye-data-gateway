@@ -76,18 +76,24 @@ Then open the site, the API reference at `/docs`, and
 ## How it was rehearsed
 
 On a clean Ubuntu 24.04 system in a privileged container (Docker inside Docker), with
-nothing installed beforehand:
+nothing installed beforehand. The last full run was on 1 January 2027 at commit `2612a4c`:
 
 | Scenario | Result |
 |---|---|
-| First install on a bare system | Docker installed from its apt repository; stack built and started; 248 TCMB bulletins loaded; all smoke checks passed |
+| First install on a bare system | Docker installed from its apt repository; stack built and started; 248 TCMB bulletins loaded; all 15 smoke checks passed |
 | Private address, no domain | Detected; fell back to a self-signed certificate without HSTS |
 | Rerun as an update | Backup taken first; `.env` unchanged (same checksum); all checks passed |
+| Least privilege | nginx master and workers run as `nginx`; the API and the worker connect as `gateway_app` |
 | Restore | 4,972 of 5,456 exchange rate rows deleted, restored from the backup, all rows back |
-| Let's Encrypt | Issued by [Pebble](https://github.com/letsencrypt/pebble), Let's Encrypt's test CA, through the real HTTP-01 path; nginx switched to it and turned HSTS on without a restart; a forced renewal was picked up the same way |
+| Let's Encrypt | Issued by [Pebble](https://github.com/letsencrypt/pebble), Let's Encrypt's test CA, through the real HTTP-01 path; the unprivileged nginx switched to it and turned HSTS on without a restart; a forced renewal ran the key-permission hook again and was picked up the same way |
 
-The rehearsal found two bugs, both fixed before this document was written: reading
-`.env` before it existed stopped the script silently, and `API_WORKERS` ignored memory.
+The rehearsals found five bugs, all fixed before this document was written:
+
+- reading `.env` before it existed stopped the script silently;
+- an unresolvable domain stopped it silently;
+- a server without a default route stopped it silently;
+- `API_WORKERS` ignored memory;
+- after nginx stopped running as root, an update served the fallback certificate until nginx was restarted.
 
 ## Running it
 
