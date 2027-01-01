@@ -7,7 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY pyproject.toml ./
-RUN pip install --upgrade pip && pip install .
+# setuptools from the base image can lag behind security fixes; upgrade it with pip.
+RUN pip install --upgrade pip setuptools && pip install .
 
 # The containers do not run as root.
 RUN useradd --create-home --uid 10001 appuser
