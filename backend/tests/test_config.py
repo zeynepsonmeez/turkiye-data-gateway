@@ -38,3 +38,15 @@ def test_local_development_may_use_the_examples() -> None:
         _env_file=None, database_url="postgresql+psycopg://gateway:change-me-db@db/x"
     )
     assert not settings.is_production
+
+
+@pytest.mark.parametrize("variable", ["POSTGRES_PASSWORD", "REDIS_PASSWORD", "APP_DB_PASSWORD"])
+def test_production_refuses_an_example_password_variable(variable) -> None:
+    # Found in a fourth review: with real URLs, a password variable left at its example
+    # value was not caught.
+    settings = Settings(
+        _env_file=None, environment="production", database_url=SAFE_DB, redis_url=SAFE_REDIS
+    )
+    with pytest.raises(RuntimeError, match=f"{variable} is still the example password"):
+        refuse_example_secrets(settings, {variable: "change-me-x"})
+    refuse_example_secrets(settings, {variable: "9f3c1a7e5b2d4e8a"})  # a real one passes

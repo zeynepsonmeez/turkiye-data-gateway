@@ -1,15 +1,15 @@
 # Security assessment
 
-**Result:** no known finding is open after the tests in section 1. The assessment, in three rounds of review, found 29 issues: 3 high, 6 medium, 18 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
+**Result:** no known finding is open after the tests in section 1. The assessment, in four rounds of review, found 31 issues: 3 high, 6 medium, 20 low and 2 informational. All are fixed, and each fix has a regression test or a repeatable check. Section 8 lists what was not tested; section 6 lists the risks that were accepted, and why.
 
 | | |
 |---|---|
-| Assessment period | 31 December 2026 – 1 January 2027, in three rounds of code review |
+| Assessment period | 31 December 2026 – 1 January 2027, in four rounds of code review |
 | Tested commit | `27b7bf5` (branch `fix/third-review`), for the scans and the attack scenarios. The evidence in [`docs/security-evidence/`](security-evidence/) comes from these runs. |
 | Environment | The full stack from `docker-compose.yml` on Docker Desktop 29 (Windows 11, WSL 2); the deployment path from `deploy/install.sh` on a clean Ubuntu 24.04 system |
 | Test accounts | Created fresh by every run (`scan-a-…@example.com`, `scan-b-…@example.com`, random passwords), never reused |
 | Rules of engagement | Only the local stack was attacked. The upstream sources (AFAD, TCMB, İBB) and any third-party service were out of bounds. |
-| Automated tests | 328 backend tests, 166 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 43 frontend tests; all pass in CI |
+| Automated tests | 331 backend tests, 169 of them in the security test files (authentication, authorisation, rate limits, OWASP checks, concurrency, errors, configuration, database role), and 43 frontend tests; all pass in CI |
 
 The three most important results:
 
@@ -34,7 +34,7 @@ The three most important results:
 | SQL injection | sqlmap 1.10.12, level 3, risk 2 | Boolean, time-based, error-based and UNION injection in 24 parameters across 7 endpoints, including the login body and the signed-in key endpoints |
 | Authorisation | `security/accounts.py` | Live object-level authorisation checks between two accounts |
 | Attack scenarios | `security/scenarios.sh` | Quota reset, cache fragmentation, memory pressure, login timing, example secrets (section 4) |
-| Logic and concurrency | pytest; code review in three rounds | Authorisation, authentication, rate limits, and races under parallel requests |
+| Logic and concurrency | pytest; code review in four rounds | Authorisation, authentication, rate limits, and races under parallel requests |
 
 The dynamic scans run with the application's and nginx's rate limits lifted (`docker-compose.loadtest.yml`): throttled answers next to normal ones make scanners report injection that is not there (section 5). The signed-in scan leaves out logout, which would revoke the scan's own session. It counts only because the account endpoints answered it with 2xx while it ran: 11 times, including 9 keys created (`zap-signed-in-coverage.txt`). A scan answered only with 401 would have been discarded.
 
@@ -97,6 +97,8 @@ Informational findings are hardening with no direct exploit.
 | S-28 | Low | A source response with no valid records was recorded as a healthy run | `5f1041e` |
 | S-29 | Low | Unexpected errors during ingestion did not count as source failures | `e399abe` |
 | S-30 | Low | Nothing kept database backups out of git | `f3de397` |
+| S-31 | Low | The example-password check did not look at the password variables themselves | `11e2bdf` |
+| S-32 | Low | Base images were identified by tag only | `d086f26` |
 
 S-12 of the first version of this report was a test isolation problem, not a vulnerability. It is listed with the operational issues at the end of this section.
 
@@ -327,7 +329,7 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **Fix:**
   - Actions are pinned to commit SHAs and the runner to `ubuntu-24.04`; every scanner and package is pinned to an exact version.
   - Dependabot proposes updates to actions, base images and npm packages every week.
-  - Base images stay pinned to a release line, not a digest, on purpose (section 7, A03). This report now says so.
+  - Base images stayed pinned to a release line, not a digest; S-32 pins them to digests as well.
 - **Verified:** no movable reference is left in the workflow; CI passes.
 
 ### S-28 An empty source response was recorded as a healthy run · Low
@@ -352,6 +354,20 @@ S-12 of the first version of this report was a test isolation problem, not a vul
 - **Issue:** `deploy/backup.sh` writes into `backups/` inside the checkout, and `.gitignore` did not list it. A `git add .` would have committed dumps with user accounts and password hashes.
 - **Fix:** `backups/` is ignored.
 - **Verified:** `git status` no longer lists the dumps. The history holds none (checked with `git log --all`).
+
+### S-31 The example-password check missed the password variables · Low
+
+- **Found by:** the fourth code review.
+- **Issue:** S-17 checked the connection URLs for placeholder passwords, but not `POSTGRES_PASSWORD`, `REDIS_PASSWORD` and `APP_DB_PASSWORD`, which the containers read directly. Each of them also ends up in a checked URL, but only if the operator keeps the two consistent.
+- **Fix:** in production, each of the three variables is checked on its own as well.
+- **Verified:** `test_production_refuses_an_example_password_variable`. Live: with real URLs and `REDIS_PASSWORD=change-me-redis`, the API refuses to start, and it starts with real passwords.
+
+### S-32 Base images were identified by tag only · Low
+
+- **Found by:** the fourth code review, after the earlier rounds had noted it too.
+- **Issue:** every Dockerfile named its base image by tag (`nginx:1.30-alpine` and the like). A tag can be moved, so two builds of the same source could start from different images.
+- **Fix:** every `FROM` names the tag and its multi-architecture digest (`nginx:1.30-alpine@sha256:…`). Dependabot proposes new digests as pull requests, so updates are reviewed rather than silent. Builds still apply the distribution's security updates on top, so an image is reproducible in its base, not byte for byte.
+- **Verified:** all images build from the pinned digests, and the tests and the nginx configuration check pass.
 
 **Operational issues.** Found during the assessment, they affect availability rather than confidentiality, and would have failed a deployment:
 
@@ -408,6 +424,7 @@ Each alert below was investigated, and each explanation is backed by evidence.
 | **Registration reveals whether an e-mail address is registered** (`409`). | Without e-mail verification there is no way to hide this and still tell a user why registration failed. | 10 registrations per minute per IP in the API, 30 in nginx. Login does not reveal it (S-23). |
 | **Responses from nginx's micro-cache are not counted** by the application's limits. | They cost the API nothing: the limit protects the API, and these never reach it. | nginx's per-IP limit (20 per second) applies to every request. |
 | **The limiter fails open** if the `redis` instance is unreachable or full (`noeviction` refuses writes). | Failing closed would turn a Redis outage into an API outage. | nginx's per-IP limits still apply. The instance holds only small counters with expiry times (128 MB), and the IPv6 /64 grouping keeps their number down. |
+| **A query slower than 10 s is computed again by the waiting requests** (S-26). | The wait is bounded by the lock's lifetime, so that no request waits forever behind a stuck computation. | Queries take milliseconds here; a 10 s query would be a fault in itself, and the database statement would have to be fixed. |
 | **During a slow first query, waiting requests hold an API thread for up to 10 s** (S-26). | Letting them give up sooner reopens the stampede the wait prevents. | Queries take milliseconds here. nginx already merges identical public requests in front of the API (`proxy_cache_lock`), so few requests wait in the API at all. |
 | **A valid API key works from an address that used up its invalid-key limit** (S-06). | Blocking the address would lock out everyone behind it, such as a whole campus behind one NAT, because of one person's typos. | 256-bit keys cannot be guessed. The limit bounds the lookups such attempts cause. |
 | **`gosu` in the `db` image carries Go standard library CVEs** (crypto/tls, net/http). | gosu runs once at container start to drop root, then `exec`s PostgreSQL. It opens no connection and parses no certificate, so the vulnerable code is never reached. | Scans skip `/usr/local/bin/gosu` explicitly, in `security/run.sh` and CI. |
@@ -442,7 +459,7 @@ Known limitations, planned rather than accepted: no multi-factor authentication,
 |---|---|
 | A01 Broken Access Control | API1 and API5 above; the database role limits what the application itself can do (S-15); nginx answers only its own host names (S-19). |
 | A02 Security Misconfiguration | API8 above. Configuration is in the repository and checked in CI: `nginx -t` in both TLS modes, the production compose file, ShellCheck. |
-| A03 Software Supply Chain Failures | Hash-pinned Python lock files; npm lock file with install scripts disabled; base images pinned to a release line (such as `nginx:1.30-alpine`), not to a digest, so that every build applies the distribution's security updates; GitHub Actions pinned to commit SHAs; scanners pinned to exact versions in CI and `security/run.sh`; Dependabot proposes updates to all of these; pip-audit, npm audit and Trivy on every push; SRI for the only third-party scripts (S-07, S-22, S-24). |
+| A03 Software Supply Chain Failures | Hash-pinned Python lock files; npm lock file with install scripts disabled; base images pinned to a tag and its digest, with the distribution's security updates applied at build time; GitHub Actions pinned to commit SHAs; scanners pinned to exact versions in CI and `security/run.sh`; Dependabot proposes updates to all of these; pip-audit, npm audit and Trivy on every push; SRI for the only third-party scripts (S-07, S-22, S-24). |
 | A04 Cryptographic Failures | Argon2id for passwords; tokens and keys from the OS CSPRNG, stored as SHA-256 and compared in constant time; TLS 1.2 and 1.3 only, forward-secret AEAD ciphers, HSTS; secrets generated by the installer and never committed (Gitleaks on the whole history). |
 | A05 Injection | Bound parameters only (sqlmap: 24 parameters, 0 injectable); validated and normalised parameters; React escapes all text; a CSP without inline scripts; XML through defusedxml. |
 | A06 Insecure Design | Limits designed against concrete abuse: sliding windows instead of fixed ones, quotas per account, races closed in the database, and a cache that cannot serve stale data as current (S-14). Threats and trade-offs are recorded in sections 3 and 6. |

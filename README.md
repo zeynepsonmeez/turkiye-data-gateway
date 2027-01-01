@@ -19,10 +19,10 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 
 - **17× the throughput, 23× lower p95 latency** with the Redis cache and the nginx micro-cache, measured with Locust against the uncached API ([PERFORMANCE.md](docs/PERFORMANCE.md)).
 - **A cache that is never stale by mistake.** Writes invalidate by versioned namespaces, concurrent misses share one query (stampede lock), and expired entries are served while a single background refresh runs.
-- **Security and reliability reviewed in three rounds:** 29 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
+- **Security and reliability reviewed in four rounds:** 31 findings, all fixed with regression tests or repeatable checks; signed-in OWASP ZAP and sqlmap scans; OWASP API Top 10 (2023) and Top 10 (2025) mapped; evidence in the repository ([SECURITY.md](docs/SECURITY.md)).
 - **Least privilege throughout.** Non-root containers, a database role that can change rows but not the schema, quotas per account, and nginx that answers only its own host name.
 - **One-command deployment** with HTTPS from Let's Encrypt, for a domain or just an IP address, plus backups, restore and smoke tests. Rehearsed on a clean Ubuntu 24.04 ([DEPLOY.md](docs/DEPLOY.md)).
-- **328 backend and 43 frontend tests**, and CI that scans every deployed image and fails on a critical vulnerability.
+- **331 backend and 43 frontend tests** (as pytest and Vitest count them, each case of a parameterised test included), and CI that scans every deployed image and fails on a critical vulnerability.
 
 ## Contents
 
@@ -166,7 +166,7 @@ The assessment is in [docs/SECURITY.md](docs/SECURITY.md), with the raw, redacte
 
 | Check | Result |
 |---|---|
-| Findings | 29: 3 high, 6 medium, 18 low, 2 informational; all fixed, each with a regression test or a repeatable check |
+| Findings | 31: 3 high, 6 medium, 20 low, 2 informational; all fixed, each with a regression test or a repeatable check |
 | OWASP ZAP, anonymous and signed in | no High or Medium alerts |
 | sqlmap, 24 parameters in 7 endpoints | none injectable |
 | Trivy, all five images | no fixable high or critical vulnerability, no exceptions |
@@ -245,7 +245,7 @@ docs/           architecture, deployment, performance, security, data sources
 
 ## Roadmap
 
-Done: ingestion from AFAD, TCMB and İBB; the cache layers; accounts, keys and quotas; the web app; load tests; three review rounds; deployment.
+Done: ingestion from AFAD, TCMB and İBB; the cache layers; accounts, keys and quotas; the web app; load tests; four review rounds; deployment.
 
 Planned:
 
