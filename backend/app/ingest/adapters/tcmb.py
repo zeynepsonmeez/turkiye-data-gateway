@@ -166,6 +166,10 @@ class TcmbRates(SourceAdapter[FxRecord]):
                     banknote_selling=currency.banknote_selling,
                 )
             )
+        # A bulletin always lists the currencies TCMB publishes. None that validate means
+        # the format changed; storing nothing and reporting success would hide it.
+        if not records:
+            raise ParseError(f"TCMB bulletin has no valid currencies ({rejected} rejected)")
         return ParseResult(records, rejected)
 
     def store(self, session: Session, records: list[FxRecord]) -> int:

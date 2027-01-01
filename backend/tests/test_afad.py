@@ -56,3 +56,10 @@ def test_fetch_requests_the_last_two_days_in_utc() -> None:
     assert params["start"] == "2026-12-29T12:00:00"
     assert params["end"] == "2026-12-31T12:05:00"
     assert params["format"] == "json"
+
+
+@pytest.mark.parametrize("payload", [b"[]", b'[{"eventID": "x"}]'])
+def test_a_window_without_valid_events_fails(payload) -> None:
+    # Two days around Türkiye always hold events; none means the response changed.
+    with pytest.raises(ParseError, match="no valid events"):
+        AfadQuakes().parse(payload)

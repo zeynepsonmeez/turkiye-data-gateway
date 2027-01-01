@@ -84,3 +84,19 @@ def test_unexpected_or_hostile_xml_is_refused(raw: bytes) -> None:
 
 def test_archive_url_format() -> None:
     assert archive_url(date(2026, 1, 5)) == "https://www.tcmb.gov.tr/kurlar/202601/05012026.xml"
+
+
+EMPTY_BULLETIN = (
+    b'<?xml version="1.0"?><Tarih_Date Tarih="31.12.2026" Bulten_No="2026/248"></Tarih_Date>'
+)
+INVALID_BULLETIN = (
+    b'<?xml version="1.0"?><Tarih_Date Tarih="31.12.2026" Bulten_No="2026/248">'
+    b'<Currency CurrencyCode="??"><Unit>x</Unit></Currency></Tarih_Date>'
+)
+
+
+@pytest.mark.parametrize("raw", [EMPTY_BULLETIN, INVALID_BULLETIN])
+def test_a_bulletin_without_valid_currencies_fails(raw) -> None:
+    # Found in a third review: an empty bulletin was stored as a successful run.
+    with pytest.raises(ParseError, match="no valid currencies"):
+        TcmbRates().parse(raw)

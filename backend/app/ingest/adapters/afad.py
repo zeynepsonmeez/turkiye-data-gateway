@@ -99,6 +99,10 @@ class AfadQuakes(SourceAdapter[QuakeRecord]):
                 records.append(AfadEvent.model_validate(item).to_record())
             except ValidationError:
                 rejected += 1
+        # The window is two days of every magnitude around Türkiye, which always has dozens
+        # of events. Nothing valid in it means the response changed, not a quiet two days.
+        if not records:
+            raise ParseError(f"AFAD returned no valid events ({rejected} rejected)")
         return ParseResult(records, rejected)
 
     def store(self, session: Session, records: list[QuakeRecord]) -> int:
