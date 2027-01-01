@@ -44,9 +44,12 @@ The installer stops at the first problem it finds and says what to fix. It takes
    without a restart of the stack.
 7. **Loads a year of TCMB exchange rates.** Earthquakes and air quality fill in on
    their own within minutes.
-8. **Schedules a nightly database backup** (03:30, the newest 14 kept).
+8. **Schedules a nightly database backup** (03:30, the newest 14 kept). It installs and
+   enables cron where the server lacks it, and takes a test backup at once, so a broken
+   backup shows up now rather than at 03:30.
 9. **Runs `deploy/smoke.sh`:** health, the web app, every data endpoint, error format,
-   security headers, the HTTP→HTTPS redirect, HSTS, and that TLS 1.1 is refused.
+   security headers, the host allow-list, the HTTP→HTTPS redirect, HSTS, that TLS 1.1 is
+   refused, and that the worker and the scheduler are running.
 
 ### TLS modes
 
@@ -111,8 +114,15 @@ the production overlay as well.
 | Reload more exchange rate history | `docker compose exec worker python -m app.ingest.backfill tcmb --days 730` |
 | Run the test suite on the server | `docker compose --profile test run --rm tests` |
 
-The containers restart on failure and after a reboot (`restart: unless-stopped`, with
-Docker enabled at boot). Logs rotate at 10 MB, five files per service.
+Every service restarts on failure and after a reboot (`restart: always`, with Docker
+enabled at boot), even one that was stopped before: a worker left down would let the
+data go stale while every page still answers. Logs rotate at 10 MB, five files per
+service.
+
+Backups and restores take a shared lock, so the nightly backup never runs during a
+restore. A restore that fails halfway still starts the API and the workers again, and it
+empties only the response cache: the cache versions, rate limit counters and task queue
+are kept.
 
 Copy `backups/` off the server now and then (for example with `scp`). A backup on the
 same disk does not survive the loss of that disk.
