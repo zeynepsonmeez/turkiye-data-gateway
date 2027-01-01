@@ -22,6 +22,9 @@ USER appuser
 
 # Runtime image (default target).
 FROM base AS runtime
+# Nothing is installed at run time, so pip goes; with it go the libraries it vendors
+# (urllib3, msgpack, …), which scanners rightly count as installed code.
+RUN pip uninstall --yes pip
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
