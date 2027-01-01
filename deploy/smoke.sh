@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Checks a running installation from the outside, the way a visitor sees it.
+#
+#   ./deploy/smoke.sh                       # on the server: uses SERVER_NAME and TLS_MODE from .env
+#   ./deploy/smoke.sh https://gateway.example.edu.tr   # from anywhere
+#
+# Exits non-zero if any check fails.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+env_get() { [ -f "$ROOT/.env" ] && sed -n "s/^$1=//p" "$ROOT/.env" | tail -n 1; }
+
+CURL=(curl -sS --max-time 15)
+if [ $# -ge 1 ]; then
+    URL="${1%/}"
+    TLS_MODE=$([[ "$URL" == https://* ]] && echo letsencrypt || echo off)
+    [ "${2:-}" = --insecure ] && { CURL+=(-k); TLS_MODE=selfsigned; }
+else
+    NAME=$(env_get SERVER_NAME)
+    TLS_MODE=$(env_get TLS_MODE)
+    NAME="${NAME:-localhost}"
+    TLS_MODE="${TLS_MODE:-off}"
+    if [ "$TLS_MODE" = off ]; then
+        URL="http://$NAME"
+        CURL+=(--resolve "$NAME:80:127.0.0.1")
+    else
+        URL="https://$NAME"
+        CURL+=(--resolve "$NAME:443:127.0.0.1" --resolve "$NAME:80:127.0.0.1")
+        [ "$TLS_MODE" = selfsigned ] && CURL+=(-k)
+    fi
+fi
+
+if [ -t 1 ]; then G=$'\e[32m' R=$'\e[31m' N=$'\e[0m'; else G="" R="" N=""; fi
+FAILED=0
+pass() { echo "  ${G}pass${N}  $*"; }
+flunk() { echo "  ${R}FAIL${N}  $*"; FAILED=$((FAILED + 1)); }
+
+# check NAME PATH EXPECTED_STATUS [HEADER_REGEX...]
+check() {
+    local name=$1 path=$2 expected=$3
+    shift 3
+    local out status
+    if ! out=$("${CURL[@]}" -o /dev/null -D - "$URL$path" 2>&1); then
+        flunk "$name: $(echo "$out" | tail -n 1)"
+        return
+    fi
+    status=$(echo "$out" | awk 'toupper($1) ~ /^HTTP/ {code = $2} END {print code}')
+    if [ "$status" != "$expected" ]; then
+        flunk "$name: HTTP $status, expected $expected"
+        return
+    fi
+    for pattern in "$@"; do
+        if ! echo "$out" | tr -d '\r' | grep -qiE "$pattern"; then
+            flunk "$name: no header matching '$pattern'"
+            return
+        fi
+    done
+    pass "$name"
+}
+
+echo "Checking $URL"
+
+check "liveness" /health/live 200
+check "readiness (database and Redis)" /health/ready 200
+check "web app" / 200 "^content-security-policy: default-src 'self'" "^x-content-type-options: nosniff" "^x-frame-options: DENY"
+check "client routes fall back to the app" /quakes 200
+check "API reference" /docs 200
+check "data sources" /v1/meta/sources 200 "^content-type: application/json" "^etag:"
+check "earthquakes" "/v1/quakes?limit=1" 200 "^cache-control:"
+check "exchange rates" /v1/fx/rates 200
+check "air quality stations" /v1/air/stations 200
+check "unknown resource is a problem+json 404" /v1/quakes/999999999999 404 "^content-type: application/problem\+json"
+check "account needs a session" /v1/me 401 "^content-type: application/problem\+json"
+check "no server version" / 200 "^server: nginx\s*$"
+
+if [[ "$URL" == https://* ]]; then
+    http_url="http://${URL#https://}"
+    location=$("${CURL[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' "$http_url/quakes" 2>/dev/null || true)
+    if [[ "$location" == "301 https://"* ]]; then pass "HTTP redirects to HTTPS"; else flunk "HTTP redirects to HTTPS: got '$location'"; fi
+
+    if [ "$TLS_MODE" = letsencrypt ]; then
+        check "trusted certificate and HSTS" / 200 "^strict-transport-security: max-age=[0-9]+"
+    fi
+    if command -v openssl >/dev/null; then
+        host=${URL#https://}
+        host=${host%%/*}
+        target="$host:443"
+        [ $# -ge 1 ] || target="127.0.0.1:443"
+        # SECLEVEL=0 so that it is the server, not the local OpenSSL, that says no.
+        if echo | timeout 10 openssl s_client -connect "$target" -servername "$host" \
+            -tls1_1 -cipher 'DEFAULT:@SECLEVEL=0' >/dev/null 2>&1; then
+            flunk "TLS 1.1 is accepted"
+        else
+            pass "TLS 1.1 refused"
+        fi
+    fi
+fi
+
+echo
+if [ "$FAILED" -eq 0 ]; then echo "${G}All checks passed.${N}"; else echo "${R}$FAILED check(s) failed.${N}"; fi
+[ "$FAILED" -eq 0 ]
