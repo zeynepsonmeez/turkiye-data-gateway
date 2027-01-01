@@ -6,7 +6,7 @@ from app import docs, problems
 from app.api import air, auth, fx, me, meta, quakes
 from app.auth.deps import enforce_account_rate_limit, enforce_rate_limit
 from app.auth.ratelimit import RateLimitHeadersMiddleware
-from app.cache import get_redis
+from app.cache import get_cache_redis, get_redis
 from app.config import get_settings
 from app.db import get_engine
 
@@ -49,7 +49,11 @@ def live() -> dict[str, str]:
 
 @app.get("/health/ready", tags=["health"])
 def ready() -> JSONResponse:
-    """Can we reach the database and Redis?"""
+    """Can we reach the database and Redis?
+
+    The response cache is reported but does not decide readiness: without it the API
+    still answers, from the database (fail-open).
+    """
     checks: dict[str, str] = {}
 
     try:
@@ -66,4 +70,11 @@ def ready() -> JSONResponse:
         checks["redis"] = "unavailable"
 
     healthy = all(v == "ok" for v in checks.values())
+
+    try:
+        get_cache_redis().ping()
+        checks["cache"] = "ok"
+    except Exception:
+        checks["cache"] = "unavailable"
+
     return JSONResponse(status_code=200 if healthy else 503, content={"checks": checks})

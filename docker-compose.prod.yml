@@ -17,6 +17,8 @@ services:
     <<: *logging
   redis:
     <<: *logging
+  redis-cache:
+    <<: *logging
   migrate:
     <<: *logging
   api:

@@ -4,6 +4,9 @@
 x-backend: &backend
   build: ./backend
   env_file: .env
+  environment:
+    # Same password as the main instance; a separate one would only be one more secret.
+    CACHE_REDIS_URL: redis://:${REDIS_PASSWORD}@redis-cache:6379/0
   depends_on:
     db:
       condition: service_healthy
@@ -29,9 +32,27 @@ services:
     networks: [internal]
     restart: unless-stopped
 
+  # What must not be lost: rate limit counters, cache versions, locks, the task queue.
+  # noeviction: when full, writes fail (the limiter and the cache fail open) instead of
+  # silently dropping a counter or a version.
   redis:
     build: ./docker/redis
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD} --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [internal]
+    restart: unless-stopped
+
+  # Response cache entries only. Evicting the least recently used is the right policy for
+  # a cache, and nothing here needs to survive a restart, so it is not persisted.
+  redis-cache:
+    build: ./docker/redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD} --no-auth-warning ping | grep PONG"]
       interval: 5s
@@ -53,6 +74,8 @@ services:
       migrate:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      redis-cache:
         condition: service_healthy
     # API_WORKERS: one process per CPU core the API may use (default 2, a small VPS).
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "${API_WORKERS:-2}", "--proxy-headers", "--forwarded-allow-ips", "*"]

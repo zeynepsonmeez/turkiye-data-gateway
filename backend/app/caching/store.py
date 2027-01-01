@@ -11,6 +11,10 @@ Four behaviours, each there for a reason:
   and a single background refresh replaces it. Clients never wait on a refresh.
 * Fail-open. If Redis is unreachable, requests are computed directly. The cache can make
   the API faster; it can never make it unavailable.
+
+Entries and versions live in different Redis instances. Entries may be evicted under
+memory pressure (allkeys-lru); versions must not be. A lost version would start again
+from 0, and entries written under the old numbers would be served again as current.
 """
 
 import hashlib
@@ -67,11 +71,14 @@ class ResponseCache:
         self,
         redis: Redis,
         *,
+        versions: Redis | None = None,
         clock: Callable[[], float] = time.time,
         sleep: Callable[[float], None] = time.sleep,
         enabled: bool = True,
     ) -> None:
         self.redis = redis
+        # Namespace versions; the entries' instance unless a non-evicting one is given.
+        self.versions = versions if versions is not None else redis
         self.clock = clock
         self.sleep = sleep
         self.enabled = enabled
@@ -80,12 +87,12 @@ class ResponseCache:
 
     def bump(self, namespace: str) -> int:
         """Invalidate every entry in a namespace."""
-        return int(self.redis.incr(f"cache:ver:{namespace}"))
+        return int(self.versions.incr(f"cache:ver:{namespace}"))
 
     def _key(self, policy: CachePolicy, fp: str) -> str:
         version = "-"
         if policy.versioned:
-            raw = self.redis.get(f"cache:ver:{policy.namespace}")
+            raw = self.versions.get(f"cache:ver:{policy.namespace}")
             version = raw.decode() if isinstance(raw, bytes) else str(raw or 0)
         return f"cache:{policy.namespace}:{version}:{fp}"
 

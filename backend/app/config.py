@@ -12,7 +12,11 @@ class Settings(BaseSettings):
 
     environment: str = "local"
     database_url: str = "postgresql+psycopg://gateway:gateway@localhost:5432/gateway"
+    # Two Redis instances with different eviction policies. REDIS_URL holds what must not
+    # be lost: rate limit counters, cache versions, the task queue (noeviction).
+    # CACHE_REDIS_URL holds response cache entries, which may be evicted (allkeys-lru).
     redis_url: str = "redis://localhost:6379/0"
+    cache_redis_url: str | None = None
 
     # Turn the Redis response cache off, e.g. to measure what it saves (see loadtest/).
     response_cache_enabled: bool = True
@@ -32,6 +36,10 @@ class Settings(BaseSettings):
     lockout_minutes: int = 15
 
     @property
+    def cache_redis(self) -> str:
+        return self.cache_redis_url or self.redis_url
+
+    @property
     def is_production(self) -> bool:
         return self.environment == "production"
 
@@ -44,8 +52,8 @@ def refuse_example_secrets(settings: Settings) -> None:
     """
     if not settings.is_production:
         return
-    for name in ("database_url", "redis_url"):
-        if any(example in getattr(settings, name) for example in EXAMPLE_SECRETS):
+    for name in ("database_url", "redis_url", "cache_redis_url"):
+        if any(example in (getattr(settings, name) or "") for example in EXAMPLE_SECRETS):
             raise RuntimeError(f"{name.upper()} still has an example password; see .env.example")
 
 
