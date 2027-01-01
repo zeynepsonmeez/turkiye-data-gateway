@@ -28,6 +28,10 @@ docker compose stop api worker beat
 docker compose exec -T db sh -c \
     'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --single-transaction' \
     < "$file"
-docker compose exec -T redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning -n 0 FLUSHDB' > /dev/null
+# Empty the response cache, which holds only entries computed from the old data. The
+# other instance (redis) is left alone: it holds the cache versions, the rate limit
+# counters and the task queue, and resetting the versions to 0 is exactly what would let
+# an old entry be served as current.
+docker compose exec -T redis-cache sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning FLUSHALL' > /dev/null
 docker compose up -d api worker beat
 echo "restored $file; response cache emptied"
