@@ -6,16 +6,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml ./
-# setuptools from the base image can lag behind security fixes; upgrade it with pip.
-RUN pip install --upgrade pip setuptools && pip install .
+# Exact versions with their SHA-256 hashes (backend/lock.sh): pip refuses any package,
+# direct or transitive, that is not in the lock file or does not match its hash.
+COPY requirements.lock requirements-dev.lock ./
+RUN pip install --require-hashes --no-deps -r requirements.lock
 
 # The containers do not run as root.
 RUN useradd --create-home --uid 10001 appuser
 
 # Test image: dev dependencies, source mounted or copied in.
 FROM base AS dev
-RUN pip install ".[dev]"
+RUN pip install --require-hashes --no-deps -r requirements-dev.lock
 COPY . .
 USER appuser
 
