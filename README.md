@@ -26,7 +26,7 @@ The official sources are slow, rate-limited and each speaks its own format (JSON
 
 ## Contents
 
-[What it serves](#what-it-serves) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#api) · [Design decisions](#design-decisions) · [Performance](#performance) · [Security](#security) · [Web app](#web-app) · [Running on a server](#running-on-a-server) · [Development](#development) · [Project structure](#project-structure) · [Roadmap](#roadmap) · [How this was built](#how-this-was-built) · [Data sources](#data-sources-and-attribution)
+[What it serves](#what-it-serves) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#api) · [Design decisions](#design-decisions) · [Performance](#performance) · [Security](#security) · [Web app](#web-app) · [Running on a server](#running-on-a-server) · [Development](#development) · [Project structure](#project-structure) · [Roadmap](#roadmap) · [AI Assistance](#ai-assistance) · [Data sources](#data-sources-and-attribution)
 
 ## What it serves
 
@@ -255,11 +255,9 @@ Planned:
 - **Fuel prices,** once an official, documented source exists. The only one found so far is an undocumented company endpoint ([SOURCES.md](docs/SOURCES.md)).
 - **Earthquake alerts** by webhook, multi-factor authentication, and a security audit log.
 
-## How this was built
+## AI Assistance
 
-This project was developed with AI assistance. Claude (Anthropic), through Claude Code, wrote much of the code, tests and documentation from the author's requirements and decisions; the author reviewed the work and decided what went in. All three review rounds behind [docs/SECURITY.md](docs/SECURITY.md) used AI as well: Claude's own checks and outside AI reviews, the last of them by GitHub Copilot.
-
-No result in this repository rests on an AI's word. Every review finding was checked against the code. Every fix comes with a test that fails without it, or with a repeatable check. The numbers come from the tools themselves (pytest, Locust, OWASP ZAP, sqlmap, Trivy and the others): the scanners' output is in [docs/security-evidence/](docs/security-evidence/), the load test's in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+Claude Opus 5.5 (Anthropic) was used throughout this project as a coding and writing assistant. It wrote most of the code and suggested several of the checks; I set the requirements and scope, decided on each design choice, ran the tests, scans and deployment, and checked every result. I take responsibility for all content in this repository.
 
 ## Data sources and attribution
 
