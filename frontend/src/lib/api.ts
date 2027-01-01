@@ -147,16 +147,18 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-function detailOf(body: unknown, fallback: string): string {
-  if (body && typeof body === "object" && "detail" in body) {
-    const detail = (body as { detail: unknown }).detail;
-    if (typeof detail === "string") return detail;
-    // FastAPI validation errors: [{loc, msg, ...}]
-    if (Array.isArray(detail) && detail[0] && typeof detail[0].msg === "string") {
-      return detail[0].msg;
-    }
-  }
-  return fallback;
+/** The API answers errors as RFC 9457 problem details; validation problems list fields. */
+interface Problem {
+  detail?: unknown;
+  errors?: { msg?: unknown }[];
+}
+
+export function detailOf(body: unknown, fallback: string): string {
+  if (!body || typeof body !== "object") return fallback;
+  const problem = body as Problem;
+  const first = problem.errors?.[0]?.msg;
+  if (typeof first === "string") return first;
+  return typeof problem.detail === "string" ? problem.detail : fallback;
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {

@@ -53,7 +53,8 @@ def fetch_bytes(
             if attempt == attempts:
                 raise FetchError(f"{url}: gave up after {attempts} attempts ({exc})") from exc
             delay = base_delay * 2 ** (attempt - 1)
-            sleep(delay + random.uniform(0, base_delay))  # noqa: S311 - jitter, not crypto
+            # Jitter for retry spacing, not a secret: a non-cryptographic generator is right.
+            sleep(delay + random.uniform(0, base_delay))  # noqa: S311  # nosec B311
     raise AssertionError("unreachable")
 
 

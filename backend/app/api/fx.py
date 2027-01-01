@@ -10,6 +10,7 @@ from app.caching.http import cached_json, get_response_cache
 from app.caching.store import CachePolicy, ResponseCache
 from app.db import get_session_factory
 from app.models import FxRate
+from app.problems import NOT_FOUND
 from app.schemas import FxBulletinOut, FxHistoryOut, FxPointOut, FxRateOut
 
 router = APIRouter(prefix="/v1/fx", tags=["exchange rates"])
@@ -38,7 +39,7 @@ def parse_codes(value: str | None) -> tuple[str, ...] | None:
     return tuple(codes)
 
 
-@router.get("/rates", response_model=FxBulletinOut)
+@router.get("/rates", response_model=FxBulletinOut, responses=NOT_FOUND)
 def rates(
     request: Request,
     background: BackgroundTasks,

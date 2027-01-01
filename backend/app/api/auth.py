@@ -2,8 +2,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.auth.deps import (
     CurrentUser,
@@ -21,6 +22,7 @@ from app.auth.passwords import (
 from app.auth.tokens import new_session_token, sha256
 from app.config import get_settings
 from app.models import User, UserSession
+from app.problems import CONFLICT, UNAUTHORIZED
 from app.schemas import Credentials, SessionOut, UserOut
 
 router = APIRouter(prefix="/v1/auth", tags=["accounts"])
@@ -37,6 +39,7 @@ def no_store(response: Response) -> None:
     "/register",
     status_code=201,
     response_model=UserOut,
+    responses=CONFLICT,
     dependencies=[Depends(enforce_auth_rate_limit), Depends(no_store)],
 )
 def register(body: Credentials, sessions: Sessions):
@@ -61,6 +64,7 @@ def register(body: Credentials, sessions: Sessions):
 @router.post(
     "/login",
     response_model=SessionOut,
+    responses=UNAUTHORIZED,
     dependencies=[Depends(enforce_auth_rate_limit), Depends(no_store)],
 )
 def login(body: Credentials, sessions: Sessions):
@@ -81,15 +85,13 @@ def login(body: Credentials, sessions: Sessions):
             # Same message: a lock must not confirm that the password was right.
             raise HTTPException(status_code=401, detail=INVALID_LOGIN)
         if not valid:
-            user.failed_logins += 1
-            if user.failed_logins >= settings.lockout_after_failures:
-                user.locked_until = now + timedelta(minutes=settings.lockout_minutes)
-                user.failed_logins = 0
+            record_failure(session, user.id, now)
             session.commit()
             raise HTTPException(status_code=401, detail=INVALID_LOGIN)
 
-        user.failed_logins = 0
-        user.locked_until = None
+        session.execute(
+            update(User).where(User.id == user.id).values(failed_logins=0, locked_until=None)
+        )
         if needs_rehash(user.password_hash):
             user.password_hash = hash_password(body.password)
 
@@ -100,7 +102,30 @@ def login(body: Credentials, sessions: Sessions):
     return SessionOut(access_token=token, expires_at=expires_at)
 
 
-@router.post("/logout", status_code=204, dependencies=[Depends(no_store)])
+def record_failure(session: Session, user_id: int, now: datetime) -> None:
+    """Count a failed login in one UPDATE, so parallel attempts cannot lose increments.
+
+    Incrementing in Python (read, add one, write back) let 30 parallel wrong passwords
+    leave the counter at 2. PostgreSQL serialises UPDATEs of the same row and each one
+    sees the previous one's result, so the count is exact. Reaching the threshold locks
+    the account and starts the count again.
+    """
+    settings = get_settings()
+    reached = User.failed_logins + 1 >= settings.lockout_after_failures
+    session.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(
+            failed_logins=case((reached, 0), else_=User.failed_logins + 1),
+            locked_until=case(
+                (reached, now + timedelta(minutes=settings.lockout_minutes)),
+                else_=User.locked_until,
+            ),
+        )
+    )
+
+
+@router.post("/logout", status_code=204, dependencies=[Depends(no_store)], responses=UNAUTHORIZED)
 def logout(
     user: CurrentUser, sessions: Sessions, token_hash: Annotated[str, Depends(current_session_hash)]
 ):

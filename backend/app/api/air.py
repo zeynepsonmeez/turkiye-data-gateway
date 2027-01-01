@@ -11,6 +11,7 @@ from app.caching.http import cached_json, get_response_cache
 from app.caching.store import CachePolicy, ResponseCache
 from app.db import get_session_factory
 from app.models import AirReading, AirStation
+from app.problems import NOT_FOUND
 from app.schemas import AirReadingOut, AirReadingsOut, AirStationOut, NearAirStationOut
 
 router = APIRouter(prefix="/v1/air", tags=["air quality"])
@@ -121,7 +122,7 @@ def stations_near(
     return cached_json(request, background, cache, POLICY, "air.near", params, compute)
 
 
-@router.get("/stations/{station_id}/readings", response_model=AirReadingsOut)
+@router.get("/stations/{station_id}/readings", response_model=AirReadingsOut, responses=NOT_FOUND)
 def readings(
     request: Request,
     background: BackgroundTasks,

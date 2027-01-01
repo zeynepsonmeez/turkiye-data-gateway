@@ -11,13 +11,13 @@ The web app at `/` shows every dataset live: an earthquake map and list, exchang
 ## Architecture
 
 ```
-client ──► Nginx (TLS, coarse per-IP limits, 2 s micro-cache)
+client ──► Nginx (coarse per-IP limits, 2 s micro-cache; TLS added at deployment)
               │
               ▼
            FastAPI (API keys, sessions, sliding-window limits) ──► Redis (cache, counters, locks)
               │
               ▼
-       PostgreSQL + PostGIS ◄── Celery ingestors ◄── AFAD · Kandilli · TCMB · İBB
+       PostgreSQL + PostGIS ◄── Celery ingestors ◄── AFAD · TCMB · İBB
 ```
 
 Only Nginx is exposed; every other service stays on the internal Docker network.
@@ -151,7 +151,7 @@ Each source is an adapter with three steps: fetch, parse, store. Celery beat sch
 - **Retries.** Timeouts, connection errors, 429 and 5xx are retried with exponential backoff and jitter; other errors are not.
 - **Circuit breaker.** After 3 consecutive failures a source is skipped for 5 minutes, then retried; each failed trial doubles the pause, up to 2 hours. State lives in PostgreSQL, so every worker sees it.
 - **Partial failure.** Sources that need several requests (İBB: one per station) store what succeeded and count the rest; a run fails only if every request fails, or if the source answers but no reading has values, so a silent outage still shows up in source health.
-- **Time zones.** Every timestamp is stored and returned in UTC. Sources that publish local time (İBB, Kandilli) are converted from Europe/Istanbul.
+- **Time zones.** Every timestamp is stored and returned in UTC. Sources that publish local time (İBB) are converted from Europe/Istanbul.
 - **Idempotent upserts.** Events are keyed by `(source, source_event_id)`. Unchanged rows are not rewritten, so a run reports only real inserts and updates.
 
 nginx's configuration and the web app are baked into its image, so `docker compose up -d --build` applies changes to either.
@@ -194,10 +194,10 @@ Integration tests use a separate `gateway_test` database on the same server and 
 5. Users, API keys, quotas ✅
 6. Responsive web app ✅
 7. Load tests: no cache vs. Redis vs. Redis + nginx ✅
-8. OWASP API Top 10 security testing and report
+8. OWASP API Top 10 security testing and report ✅ ([docs/SECURITY.md](docs/SECURITY.md))
 9. Fuel prices, nationwide air quality
 10. Production deployment
 
 ## Data sources and attribution
 
-Exchange rates: Türkiye Cumhuriyet Merkez Bankası (TCMB). Earthquake data: AFAD and Boğaziçi University Kandilli Observatory (KRDAE). Air quality: İstanbul Büyükşehir Belediyesi (İBB) Açık Veri Portalı. Each source keeps its own terms; see [docs/SOURCES.md](docs/SOURCES.md).
+Exchange rates: Türkiye Cumhuriyet Merkez Bankası (TCMB). Earthquake data: AFAD. Air quality: İstanbul Büyükşehir Belediyesi (İBB) Açık Veri Portalı. Each source keeps its own terms; see [docs/SOURCES.md](docs/SOURCES.md).

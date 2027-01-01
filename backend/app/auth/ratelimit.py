@@ -72,12 +72,45 @@ class RateLimiter:
             log.warning("rate limiter unavailable; allowing %s", bucket, exc_info=True)
             return Decision(True, limit, limit.limit, window)
 
-        estimate = int(previous or 0) * (1 - elapsed / window) + int(count)
-        allowed = estimate <= limit.limit
-        remaining = max(0, math.floor(limit.limit - estimate))
-        # When the oldest counted requests leave the window.
-        reset = max(1, math.ceil(window - elapsed))
-        return Decision(allowed, limit, remaining, reset)
+        previous, count = int(previous or 0), int(count)
+        estimate = previous * (1 - elapsed / window) + count
+        if estimate <= limit.limit:
+            remaining = max(0, math.floor(limit.limit - estimate))
+            # When the oldest counted requests leave the window.
+            return Decision(True, limit, remaining, max(1, math.ceil(window - elapsed)))
+
+        # Refused requests are not counted: a client that keeps retrying while limited
+        # must not push its own wait further out.
+        self.release(bucket, limit)
+        wait = retry_after(previous, count - 1, elapsed, window, limit.limit)
+        return Decision(False, limit, 0, wait)
+
+    def release(self, bucket: str, limit: Limit) -> None:
+        """Take back one request counted in the current window."""
+        current = int(self.clock() // limit.window_seconds)
+        try:
+            self.redis.decr(f"rl:{limit.name}:{bucket}:{current}")
+        except RedisError:
+            pass
+
+
+def retry_after(previous: int, current: int, elapsed: float, window: int, limit: int) -> int:
+    """Seconds until one more request fits, given the counts already in the window.
+
+    The next request is allowed once previous * (1 - x / window) + current + 1 <= limit,
+    where x is the time into the window. Solve for x in this window, or, if the current
+    window alone is full, in the next one, where today's count becomes the previous one.
+    """
+    room = limit - current - 1
+    if room >= 0:
+        if previous == 0:
+            return 1
+        x = window * (1 - room / previous)
+        if x <= window:
+            return max(1, math.ceil(x - elapsed))
+    # Wait for the next window; there `current` is the previous window's count.
+    x_next = window * (1 - (limit - 1) / current) if current else 0
+    return max(1, math.ceil(window - elapsed + x_next))
 
 
 def most_restrictive(decisions: list[Decision]) -> Decision:
