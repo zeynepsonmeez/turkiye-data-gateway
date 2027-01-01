@@ -1,15 +1,16 @@
-# Load test overlay. Use through loadtest/run.sh, which runs each scenario in turn:
+# Overlay for load tests (loadtest/run.sh) and security scans (security/run.sh):
 #   docker compose -f docker-compose.yml -f docker-compose.loadtest.yml --profile loadtest ...
 #
-# Differences from production, and only these: the application's anonymous rate limit
-# and nginx's per-IP limits are lifted so one load generator is not throttled, and the
-# Redis response cache can be switched off for the baseline run.
+# Differences from production, and only these: the application's rate limits and nginx's
+# per-IP limits are lifted so one load generator or scanner is not throttled, and the
+# Redis response cache can be switched off for the load test's baseline run.
 
 services:
   api:
     environment:
       RESPONSE_CACHE_ENABLED: ${RESPONSE_CACHE_ENABLED:-true}
       ANONYMOUS_PER_MINUTE: "100000000"
+      AUTH_PER_MINUTE: "100000000"
 
   nginx:
     volumes:
