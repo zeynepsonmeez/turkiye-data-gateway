@@ -11,6 +11,7 @@
 # Running it again updates a running installation: it backs up the database first and
 # keeps .env's secrets. See docs/DEPLOY.md.
 set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -81,7 +82,8 @@ local_ip() {
     ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}'
 }
 
-env_get() { [ -f .env ] && sed -n "s/^$1=//p" .env | tail -n 1; }
+# Prints a value from .env, or nothing; never fails (the first run has no .env yet).
+env_get() { if [ -f .env ]; then sed -n "s/^$1=//p" .env | tail -n 1; fi; }
 
 env_set() {
     if grep -q "^$1=" .env; then
@@ -130,7 +132,7 @@ else
     ok "$DISK_GB GB free disk"
 fi
 
-command -v ss >/dev/null || { apt-get update -qq && apt-get install -y -qq iproute2; }
+command -v ss >/dev/null || { apt-get update -qq && apt-get install -y -qq iproute2 >/dev/null; }
 for port in 80 443; do
     holder=$(ss -ltnpH "sport = :$port" 2>/dev/null | grep -o 'users:(("[^"]*"' | head -n 1 | cut -d'"' -f2 || true)
     if [ -z "$holder" ] || [ "$holder" = docker-proxy ]; then
@@ -145,7 +147,7 @@ if command -v timedatectl >/dev/null && [ "$(timedatectl show -p NTPSynchronized
 fi
 
 reachable() { curl -sS -o /dev/null --max-time 15 "$1" 2>/dev/null; }
-command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl; }
+command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl >/dev/null; }
 for url in https://registry-1.docker.io/v2/ https://registry.npmjs.org/ https://pypi.org/simple/; do
     reachable "$url" || fail "cannot reach $url; the build needs it (proxy or firewall?)"
 done
@@ -202,16 +204,17 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
     esac
     # Docker's own apt repository (https://docs.docker.com/engine/install/ubuntu/).
     apt-get update -qq
-    apt-get install -y -qq ca-certificates curl git
+    apt-get install -y -qq ca-certificates curl git >/dev/null
     install -m 0755 -d /etc/apt/keyrings
     curl -fsSL "https://download.docker.com/linux/$ID/gpg" -o /etc/apt/keyrings/docker.asc
     chmod a+r /etc/apt/keyrings/docker.asc
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$ID ${VERSION_CODENAME:-} stable" \
         > /etc/apt/sources.list.d/docker.list
     apt-get update -qq
-    apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
 fi
 systemctl enable --now docker >/dev/null 2>&1 || true
+docker info >/dev/null 2>&1 || fail "Docker is installed but its daemon is not running (systemctl status docker)"
 ok "$(docker --version), compose $(docker compose version --short)"
 
 # --- 4. configuration ---------------------------------------------------------------
@@ -242,9 +245,10 @@ else
 fi
 chmod 600 .env
 
-# About one API process per core, leaving room for the worker on small servers.
-WORKERS=$((CPUS > 1 ? CPUS : 1))
-WORKERS=$((WORKERS > 8 ? 8 : WORKERS))
+# One API process per core, as long as memory allows about 400 MB for each (the
+# database, Redis and the Celery worker need the rest), and at most 8.
+WORKERS=$((CPUS < MEM_MB / 400 ? CPUS : MEM_MB / 400))
+WORKERS=$((WORKERS < 1 ? 1 : WORKERS > 8 ? 8 : WORKERS))
 env_set COMPOSE_FILE docker-compose.yml:docker-compose.prod.yml
 env_set HTTP_PORT 80
 env_set API_WORKERS "$WORKERS"
