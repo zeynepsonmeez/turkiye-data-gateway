@@ -33,7 +33,9 @@ def test_allows_up_to_the_limit_then_refuses(limiter: RateLimiter) -> None:
     assert all(d.allowed for d in decisions[:10])
     assert not decisions[10].allowed
     assert [d.remaining for d in decisions[:3]] == [9, 8, 7]
-    assert decisions[10].headers()["Retry-After"] == "60"
+    # Not 60: one window later the ten requests still count as 10 * (1 - x/60), and one
+    # more fits once 10 * (1 - x/60) + 1 <= 10, i.e. x >= 6 s into the next window.
+    assert decisions[10].headers()["Retry-After"] == "66"
 
 
 def test_buckets_are_independent(limiter: RateLimiter) -> None:
@@ -90,3 +92,30 @@ def test_middleware_adds_headers_to_any_response() -> None:
     assert response.headers["ratelimit-reset"] == "42"
     assert response.headers["ratelimit-policy"] == "10;w=60"
     assert "retry-after" not in response.headers
+
+
+def test_retry_after_is_long_enough(limiter: RateLimiter, clock: Clock) -> None:
+    # Found in an external review: a client that waited Retry-After was refused again.
+    for _ in range(PER_MINUTE.limit):
+        limiter.hit("ip:1", PER_MINUTE)
+    refused = limiter.hit("ip:1", PER_MINUTE)
+    assert not refused.allowed
+
+    # Keep hammering while refused; that must not extend the wait.
+    for _ in range(50):
+        limiter.hit("ip:1", PER_MINUTE)
+
+    clock.now += int(limiter.hit("ip:1", PER_MINUTE).headers()["Retry-After"])
+    assert limiter.hit("ip:1", PER_MINUTE).allowed
+
+
+def test_refused_requests_do_not_count(limiter: RateLimiter, clock: Clock) -> None:
+    for _ in range(PER_MINUTE.limit + 100):
+        limiter.hit("ip:1", PER_MINUTE)
+
+    # One full window later only the allowed requests remain, weighted by overlap.
+    clock.now += 60
+    decisions = [limiter.hit("ip:1", PER_MINUTE) for _ in range(PER_MINUTE.limit)]
+    assert not all(d.allowed for d in decisions)  # still some overlap at the boundary
+    clock.now += 60
+    assert limiter.hit("ip:1", PER_MINUTE).allowed

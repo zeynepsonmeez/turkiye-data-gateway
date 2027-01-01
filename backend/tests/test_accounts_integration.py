@@ -283,3 +283,13 @@ def test_daily_quota_applies_per_key(client, rate_limiter) -> None:
 def test_health_endpoints_are_not_rate_limited(client) -> None:
     for _ in range(get_settings().anonymous_per_minute + 5):
         assert client.get("/health/live").status_code == 200
+
+
+def test_invalid_api_keys_are_rate_limited_per_ip(client) -> None:
+    # Found in an external review: invalid keys were rejected before the limiter ran,
+    # so guessing was limited only by nginx.
+    headers = {"X-API-Key": "tdg_00000000_" + "a" * 43}
+    statuses = [client.get("/v1/meta/sources", headers=headers).status_code for _ in range(40)]
+
+    assert statuses[0] == 401
+    assert 429 in statuses

@@ -20,7 +20,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.auth.ratelimit import Decision, Limit, RateLimiter, most_restrictive
+from app.auth.ratelimit import Limit, RateLimiter, most_restrictive
 from app.auth.tokens import digest_matches, is_session_token, sha256, split_api_key
 from app.config import get_settings
 from app.db import get_session_factory
@@ -101,15 +101,27 @@ def caller(
 ) -> Caller:
     if x_api_key is None:
         return Caller("anonymous", f"ip:{client_ip(request)}")
-    key = authenticate_api_key(sessions, x_api_key)
+    try:
+        key = authenticate_api_key(sessions, x_api_key)
+    except HTTPException:
+        # Failed key checks are limited per IP, or guessing would be bounded only by
+        # nginx. Allowed failures answer 401; past the limit, 429.
+        limit = Limit("invalid_key", get_settings().invalid_key_per_minute, 60)
+        _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
+        raise
     _touch(sessions, key, limiter.redis)
     return Caller("api_key", f"key:{key.id}", user_id=key.user_id, key_id=key.id)
 
 
-def _enforce(request: Request, decisions: list[Decision]) -> None:
+def _enforce(request: Request, limiter: RateLimiter, bucket: str, limits: list[Limit]) -> None:
+    decisions = [limiter.hit(bucket, limit) for limit in limits]
     decision = most_restrictive(decisions)
     request.state.rate_limit = decision
     if not decision.allowed:
+        # A request refused by one limit must not use up the others either.
+        for d in decisions:
+            if d.allowed:
+                limiter.release(bucket, d.limit)
         raise HTTPException(
             status_code=429,
             detail=f"rate limit exceeded ({decision.limit.name}); retry later",
@@ -128,14 +140,14 @@ def enforce_rate_limit(
             Limit("key_minute", settings.api_key_per_minute, 60),
             Limit("key_day", settings.api_key_per_day, 86_400),
         ]
-    _enforce(request, [limiter.hit(who.bucket, limit) for limit in limits])
+    _enforce(request, limiter, who.bucket, limits)
     return who
 
 
 def enforce_auth_rate_limit(request: Request, limiter: Limiter) -> None:
     """Stricter per-IP limit on login and registration (brute force, OWASP API2/API4)."""
     limit = Limit("auth_minute", get_settings().auth_per_minute, 60)
-    _enforce(request, [limiter.hit(f"ip:{client_ip(request)}", limit)])
+    _enforce(request, limiter, f"ip:{client_ip(request)}", [limit])
 
 
 def current_user(
